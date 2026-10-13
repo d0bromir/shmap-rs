@@ -11,6 +11,24 @@ use crate::mapping::Mapping;
 use crate::sketch::RefSegment;
 use crate::types::{BucketContent, BucketLoc, H2Seed, Kmer, Metric, QPos, RPos, Seeds, SegmId, codirection_kmer_kmer};
 
+thread_local! {
+    /// Reused anchor buffer for `collect_anchors`; see `find_best_mapping`.
+    static ANCHOR_SCRATCH: std::cell::RefCell<Vec<u64>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// `tpos` in the high word, `seed_num << 1 | (codir > 0)` in the low one, so
+/// that sorting the packed value sorts by `tpos`.
+#[inline(always)]
+fn pack_anchor(tpos: RPos, seed_num: QPos, codir: i32) -> u64 {
+    debug_assert!(tpos >= 0 && seed_num >= 0 && (codir == 1 || codir == -1));
+    ((tpos as u64) << 32) | ((seed_num as u64) << 1) | (codir > 0) as u64
+}
+
+#[inline(always)]
+fn unpack_anchor(a: u64) -> (RPos, QPos, i32) {
+    ((a >> 32) as RPos, ((a & 0xffff_ffff) >> 1) as QPos, if a & 1 == 1 { 1 } else { -1 })
+}
+
 /// Per-read memo of [`SHMapper::find_best_mapping`] results across the two
 /// [`SHMapper::match_rest`] passes a read makes (best, then second-best).
 ///
@@ -198,8 +216,9 @@ impl<'idx, const NBP: bool, const OS: bool, const AP: bool> SHMapper<'idx, NBP, 
         from: RPos,
         to: RPos,
         p_unique: &Seeds,
-    ) -> Vec<(RPos, QPos, i32)> {
-        let mut anchors = Vec::new();
+        anchors: &mut Vec<u64>,
+    ) {
+        anchors.clear();
         let t = &segm.kmers;
         for seed in p_unique {
             if seed.hits_in_t == 0 {
@@ -212,7 +231,7 @@ impl<'idx, const NBP: bool, const OS: bool, const AP: bool> SHMapper<'idx, NBP, 
                     } else {
                         -1
                     };
-                    anchors.push((hit.tpos, seed.seed_num, codir));
+                    anchors.push(pack_anchor(hit.tpos, seed.seed_num, codir));
                 }
             } else {
                 let hits = self.tidx.multi_hits(seed.kmer.h);
@@ -232,11 +251,10 @@ impl<'idx, const NBP: bool, const OS: bool, const AP: bool> SHMapper<'idx, NBP, 
                     } else {
                         -1
                     };
-                    anchors.push((hit.tpos, seed.seed_num, codir));
+                    anchors.push(pack_anchor(hit.tpos, seed.seed_num, codir));
                 }
             }
         }
-        anchors
     }
 
     /// Finds the best `Containment` window using only the sparse anchors
@@ -284,14 +302,16 @@ impl<'idx, const NBP: bool, const OS: bool, const AP: bool> SHMapper<'idx, NBP, 
         segm: &RefSegment,
         from: RPos,
         to: RPos,
-        anchors: &mut [(RPos, QPos, i32)],
+        anchors: &mut [u64],
         diff_hist: &mut [QPos],
         p_sz: QPos,
         m: QPos,
         forbidden: Option<&Mapping>,
         max_overlap: f64,
     ) -> Mapping {
-        anchors.sort_unstable_by_key(|a| a.0);
+        // `tpos` is the high word and unique per anchor, so this is the same
+        // order as sorting by `tpos` alone.
+        anchors.sort_unstable();
         let t = &segm.kmers;
         let end = (t.len() as RPos).min(to);
 
@@ -302,7 +322,7 @@ impl<'idx, const NBP: bool, const OS: bool, const AP: bool> SHMapper<'idx, NBP, 
         let window_start = |tpos: RPos| (tpos - m + 1).max(from);
 
         for r_idx in 0..anchors.len() {
-            let (tpos, seed_num, codir) = anchors[r_idx];
+            let (tpos, seed_num, codir) = unpack_anchor(anchors[r_idx]);
             // Unconditional, unlike `intersection`: `best_fixed_length` adds
             // codirection for every `p_ht` match regardless of the
             // `diff_hist` clamp, since it isn't part of what that clamp
@@ -315,8 +335,8 @@ impl<'idx, const NBP: bool, const OS: bool, const AP: bool> SHMapper<'idx, NBP, 
             }
 
             let l = window_start(tpos);
-            while l_idx <= r_idx && anchors[l_idx].0 < l {
-                let (_, out_seed_num, out_codir) = anchors[l_idx];
+            while l_idx <= r_idx && unpack_anchor(anchors[l_idx]).0 < l {
+                let (_, out_seed_num, out_codir) = unpack_anchor(anchors[l_idx]);
                 same_strand_seeds -= out_codir;
                 let cnt = &mut diff_hist[out_seed_num as usize];
                 *cnt += 1;
@@ -328,7 +348,7 @@ impl<'idx, const NBP: bool, const OS: bool, const AP: bool> SHMapper<'idx, NBP, 
 
             // Only a checkpoint once every anchor sharing this `l` (window
             // start) has entered — see the doc comment above.
-            let is_last_at_this_l = r_idx + 1 >= anchors.len() || window_start(anchors[r_idx + 1].0) > l;
+            let is_last_at_this_l = r_idx + 1 >= anchors.len() || window_start(unpack_anchor(anchors[r_idx + 1]).0) > l;
             if !is_last_at_this_l {
                 continue;
             }
@@ -359,7 +379,7 @@ impl<'idx, const NBP: bool, const OS: bool, const AP: bool> SHMapper<'idx, NBP, 
         // intersection) return to the at-rest state the caller expects,
         // matching `best_fixed_length`'s closing `debug_assert_eq!`.
         while l_idx < anchors.len() {
-            let (_, out_seed_num, out_codir) = anchors[l_idx];
+            let (_, out_seed_num, out_codir) = unpack_anchor(anchors[l_idx]);
             same_strand_seeds -= out_codir;
             let cnt = &mut diff_hist[out_seed_num as usize];
             *cnt += 1;
@@ -553,8 +573,11 @@ impl<'idx, const NBP: bool, const OS: bool, const AP: bool> SHMapper<'idx, NBP, 
             Metric::Containment if !AP && self.rarity.is_empty() && buckets.halflen > lmax => {
                 let segm = self.tidx.get_segment(b.segm_id);
                 let (from, to) = (buckets.begin(&b), buckets.end(&b));
-                let mut anchors = self.collect_anchors(segm, b.segm_id, from, to, p_unique);
-                self.best_containment_window_via_anchors(
+                // One buffer per thread, grown once: a fresh `Vec` per refined
+                // bucket regrew 4, 8, 16... 7.6 M times on 400k short reads.
+                let mut anchors = ANCHOR_SCRATCH.with(|s| std::mem::take(&mut *s.borrow_mut()));
+                self.collect_anchors(segm, b.segm_id, from, to, p_unique, &mut anchors);
+                let scored = self.best_containment_window_via_anchors(
                     segm,
                     from,
                     to,
@@ -564,7 +587,9 @@ impl<'idx, const NBP: bool, const OS: bool, const AP: bool> SHMapper<'idx, NBP, 
                     lmax,
                     forbidden,
                     max_overlap,
-                )
+                );
+                ANCHOR_SCRATCH.with(|s| *s.borrow_mut() = anchors);
+                scored
             }
             Metric::Containment | Metric::Jaccard => self.best_fixed_length(
                 self.tidx.get_segment(b.segm_id),

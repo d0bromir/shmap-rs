@@ -13,7 +13,25 @@ use shmap::profiling::Profiler;
 #[global_allocator]
 static GLOBAL: MiMalloc = MiMalloc;
 
+/// Reserves address space in mimalloc up front (uncommitted, so no RSS) so the
+/// first allocations of every worker are carved from one arena instead of each
+/// asking the kernel for a segment. `SHMAP_RESERVE_MB=0` turns it off.
+fn reserve_allocator_arena() {
+    let mb: usize = std::env::var("SHMAP_RESERVE_MB")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    if mb > 0 {
+        let mut id: libmimalloc_sys::mi_arena_id_t = 0 as _;
+        // SAFETY: plain FFI call; failure just leaves mimalloc on its default path.
+        unsafe {
+            libmimalloc_sys::mi_reserve_os_memory_ex(mb << 20, false, false, false, &mut id);
+        }
+    }
+}
+
 fn main() -> anyhow::Result<()> {
+    reserve_allocator_arena();
     let params = Params::parse();
     if let Err(e) = params.validate() {
         eprintln!("ERROR: {e}");

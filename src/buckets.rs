@@ -162,6 +162,9 @@ fn radix_key(loc: &BucketLoc, b_bits: u32) -> u64 {
 /// memory/storage path, not as a speed fix in itself.
 pub const DEFAULT_MAX_DENSE_SLOTS: usize = 2 << 20;
 
+/// Initial capacity of a worker's per-read bucket scratch vectors (entries).
+const SCRATCH_PREALLOC: usize = 8192;
+
 /// A dense accumulator slot: a [`BucketEntry`] minus its location, which is
 /// implied by the slot's index. `matches == 0` means untouched — every
 /// contribution carries at least one match.
@@ -417,7 +420,7 @@ impl<'idx, const AP: bool> Buckets<'idx, AP> {
             halflen: -1,
             i: 0,
             seeds: 0,
-            entries: Vec::new(),
+            entries: Vec::with_capacity(SCRATCH_PREALLOC),
             radix_scratch: Vec::new(),
             radix_counts: Vec::new(),
             merged: true,
@@ -426,14 +429,18 @@ impl<'idx, const AP: bool> Buckets<'idx, AP> {
             dense: Vec::new(),
             seg_base: Vec::new(),
             dense_on: false,
-            touched: Vec::new(),
+            // A short read yields ~2000 buckets and touches a few thousand
+            // slots; sizing for that up front keeps the first reads of every
+            // worker from regrowing (and mapping fresh pages) one doubling
+            // at a time. Long reads grow past it as before.
+            touched: Vec::with_capacity(SCRATCH_PREALLOC),
             dense_slots: 0,
             max_dense_slots: DEFAULT_MAX_DENSE_SLOTS,
             dense_dirty: false,
             max_b: 0,
             max_sid: 0,
-            order: Vec::new(),
-            sorted_spare: Vec::new(),
+            order: Vec::with_capacity(SCRATCH_PREALLOC),
+            sorted_spare: Vec::with_capacity(SCRATCH_PREALLOC),
         }
     }
 
