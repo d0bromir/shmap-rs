@@ -231,6 +231,11 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 /// than relying on the first successful read to do so — see `map_reads`'s
 /// `handler.counters.init(...)` call.
 #[allow(clippy::too_many_arguments)]
+fn dead_filter_disabled() -> bool {
+    static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *OFF.get_or_init(|| std::env::var_os("SHMAP_NO_DEAD_FILTER").is_some())
+}
+
 fn catch_read_panic<'idx, const NBP: bool, const OS: bool, const AP: bool>(
     worker: &mut SHMapper<'idx, NBP, OS, AP>,
     sketcher: &FracMinHash,
@@ -1018,9 +1023,20 @@ impl<'idx, const NBP: bool, const OS: bool, const AP: bool> SHMapper<'idx, NBP, 
         self.timers.start("bucket_merge");
         buckets.propagate_seeds_to_buckets();
 
-        let mut sorted_buckets = buckets.get_sorted_buckets();
+        // Buckets below `theta * (1 - min_diff)` on the seed heuristic fail the
+        // first check of both passes (the second pass's threshold is
+        // `best * (1 - min_diff)` with `best > theta`), so they are never
+        // built. Off with `-NBP` (no pruning happens) and with a tie-break
+        // band (it admits scores below the incumbent). `SHMAP_NO_DEAD_FILTER`
+        // switches it off for A/B within one binary.
+        let dead_floor = if NBP || self.rarity_tiebreak > 0.0 || dead_filter_disabled() {
+            f64::NEG_INFINITY
+        } else {
+            theta * (1.0 - params.min_diff)
+        };
+        let mut sorted_buckets = buckets.get_sorted_buckets_floor(m, dead_floor);
         self.timers.stop("bucket_merge");
-        self.counters.inc("seeded_buckets", sorted_buckets.len() as i64);
+        self.counters.inc("seeded_buckets", buckets.merged_len() as i64);
 
         if params.verbose >= 2 {
             eprintln!("kmers: {m} seeds: {s}");

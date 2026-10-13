@@ -832,6 +832,26 @@ impl<'idx, const AP: bool> Buckets<'idx, AP> {
     /// meaningful target specifically for tied buckets as a result; that's
     /// a property of the reference implementation, not a port regression.
     pub fn get_sorted_buckets(&mut self) -> Vec<(BucketLoc, BucketContent)> {
+        self.get_sorted_buckets_floor(1, f64::NEG_INFINITY)
+    }
+
+    /// Distinct buckets after the last merge, before any floor filter: what
+    /// `get_sorted_buckets` would have returned, kept for the `seeded_buckets`
+    /// counter so the PAF tag does not depend on the filter.
+    pub fn merged_len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// As [`Self::get_sorted_buckets`], but leaves out buckets whose seed
+    /// heuristic `1 - (seeds - matches) / m` is below `floor`.
+    ///
+    /// That bound depends only on `(seeds, matches)`, both final after the
+    /// merge, and `seed_heuristic_pass` checks it first; a bucket that fails
+    /// it at the lowest threshold any pass will use fails every later check
+    /// (its threshold only rises), so dropping it here before the order sort
+    /// and the 32-byte output records cannot change a mapping. Survivors keep
+    /// their relative order: `order` still indexes the unfiltered `entries`.
+    pub fn get_sorted_buckets_floor(&mut self, m: QPos, floor: f64) -> Vec<(BucketLoc, BucketContent)> {
         self.merge_entries();
         let (i, seeds) = (self.prop_i, self.prop_seeds);
 
@@ -844,10 +864,14 @@ impl<'idx, const AP: bool> Buckets<'idx, AP> {
         // (location-sorted) order — so the result is unchanged, including for
         // the tied buckets the doc comment below calls out.
         self.order.clear();
+        let seeds_total = seeds;
         self.order.extend(
             self.entries
                 .iter()
                 .enumerate()
+                // Same expression as `SHMapper::hseed`, so the comparison
+                // rounds identically to the one it stands in for.
+                .filter(|(_, e)| 1.0 - (seeds_total - e.matches) as f64 / m as f64 >= floor)
                 .map(|(idx, e)| (((u32::MAX - e.matches as u32) as u64) << 32) | idx as u64),
         );
         self.order.sort_unstable();
