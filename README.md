@@ -19,8 +19,8 @@ that finds where a read belongs by k-mer set overlap rather than by alignment.
 | everything else | [docs/README.md](docs/README.md), [Repository map](#repository-map) |
 
 <!-- BEGIN GENERATED: readme-pitch -->
-Against the C++ original on real whole-genome data: **2.3–2.9x faster single-threaded, up to 17.0x
-with threads**, with identical mapping counts. Memory is ~7.1x lower single-threaded (2.65 GB against 18.85 GB) — but it grows with thread count, reaching 7.60 GB at the highest, so size for the run you intend.
+Against the C++ original on real whole-genome data: **2.2–2.9x faster single-threaded, up to 17.4x
+with threads**, with identical mapping counts. Memory is ~7.1x lower single-threaded (2.66 GB against 18.85 GB) — but it grows with thread count, reaching 7.64 GB at the highest, so size for the run you intend.
 <!-- END GENERATED: readme-pitch -->
 
 ---
@@ -33,12 +33,12 @@ The C++ is single-threaded by design, so `-@1` is the like-for-like column.
 <!-- BEGIN GENERATED: readme-summary -->
 | dataset | shmap-rs `-@1` | shmap-rs `-@4` | C++ `shmap` | speedup | memory |
 |---|---:|---:|---:|---:|---:|
-| HiFi, 23.2 kb, 149 438 reads | **40.3 s** | **15.0 s** | 96.9 s | **2.41x** / 6.47x | 2.58 GB vs 18.85 GB |
-| ONT, 23.8 kb, 92 220 reads | **19.9 s** | **8.6 s** | 55.6 s | **2.80x** / 6.47x | 2.62 GB vs 18.85 GB |
+| HiFi, 23.2 kb, 149 438 reads | **39.7 s** | **14.7 s** | 104.5 s | **2.63x** / 7.14x | 2.61 GB vs 18.85 GB |
+| ONT, 23.8 kb, 92 220 reads | **19.9 s** | **8.4 s** | 55.4 s | **2.78x** / 6.60x | 2.57 GB vs 18.85 GB |
 
-Across all 5 benchmarks and three metrics: **2.28–2.88x** single-threaded, **6.16–7.84x** at `-@4`. Every figure here is generated from the current result set and checked in CI — see [RESULTS.md](RESULTS.md).
+Across all 5 benchmarks and three metrics: **2.18–2.85x** single-threaded, **6.60–7.65x** at `-@4`. Every figure here is generated from the current result set and checked in CI — see [RESULTS.md](RESULTS.md).
 
-- **Scales to many threads** — up to **16.96x** whole-run at `-@ 32`; the C++ cannot use more than one core. Output is byte-identical at every thread count.
+- **Scales to many threads** — up to **17.43x** whole-run at `-@ 32`; the C++ cannot use more than one core. Output is byte-identical at every thread count.
 <!-- END GENERATED: readme-summary -->
 
 - **Memory is flat in coverage** — 2.13 GB at 1x, 2.16 GB at **100x** (311.7 Gbp of reads in one

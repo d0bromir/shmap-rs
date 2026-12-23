@@ -30,29 +30,31 @@ bibliography: paper.bib
 
 <!--
 PROVENANCE (promoted 2026-12-23). All performance figures below were measured at
-the RELEASE commit 19e55af (2.0.0) on host a2 (x86_64, rustc 1.97.1), suite 1.2 /
+the release commit 2cf9577 (2.1.0) on host a2 (x86_64, rustc 1.97.1), suite 1.2 /
 datasets v3, 360 invocations, subject repeats=3 and reference repeats=3, reduced
-by median. The set has been PROMOTED to
+by median, measured 2026-12-23. The set has been PROMOTED to
   benchmarks/results/suite-1.0/x86_64/current
 via promote.py, which regenerated RESULTS.md, README.md, the paper artifacts and
 the macros, and passed every --check. 0 failed checks; thread_determinism 15/15;
-impl_agreement 0.9784-0.9978.
+impl_agreement 0.9784-0.9978. compare.py against the previous release (19e55af,
+2.0.0) returns ACCEPT: no regression beyond host noise, host drift +4.12%
+measured on the unchanged C++ binary and corrected for.
 
-These figures now agree with the generated macros: \shmSpeedupXMin/Max 2.28/2.88,
-\shmRssRsMin/Max 2.57/2.65 GB, \shmRssCpp 18.85 GB, \shmRssRatioMin 7.1,
-\shmScaleXPeak 17.0 at 32 threads on B04, \shmDetChecks/\shmDetTotal 15/15.
-The four-thread range (6.16-7.84x) is computed from current/results.tsv; no macro
+These figures agree with the generated macros: \shmSpeedupXMin/Max 2.18/2.85,
+\shmRssRsMin/Max 2.57/2.66 GB, \shmRssCpp 18.85 GB, \shmRssRatioMin 7.1,
+\shmScaleXPeak 17.4 at 32 threads on B04, \shmDetChecks/\shmDetTotal 15/15.
+The four-thread range (6.60-7.65x) is computed from current/results.tsv; no macro
 exists for it, so it is the one figure here not covered by the generator.
 
-They replace figures from the previously promoted set, measured at 18d0f83627b5
-on branch fix/bounded-output-pipeline -- 7 commits not reachable from main, and
-NOT the release. That set's collector optimizations never landed.
+History: figures originally came from a set measured at 18d0f83627b5 on branch
+fix/bounded-output-pipeline, 7 commits not reachable from main and not a release.
+That was corrected by re-measuring at 19e55af (2.0.0), then again at 2cf9577
+(2.1.0) so the released binary and the published numbers describe one program.
 
-Promotion note: the run wrote loose raw/*.json profiles but no
-raw-profiles.tar.gz, and promote.py copies only the summary artifacts, so the
-previous set's stale tar survived and tripped report.py's provenance guard
-(profile version 1.5.0 vs manifest 2.0.0). The tar was rebuilt from this run's own
-315 profiles, which are stamped 2.0.0 with timestamps inside the run window.
+Promotion note: the runner writes loose raw/*.json profiles but no
+raw-profiles.tar.gz, and promote.py copies only summary artifacts, so a previous
+set's stale tar can survive and trip report.py's provenance guard. Rebuild the tar
+from the run's own profiles before promoting; do not bypass the guard.
 
 TODO BEFORE PUBLISHING -- ARM64 MEASUREMENTS. Claims here are x86_64 only. The
 aarch64 run halted at 257/360 on galaxy's disk guard; galaxy is a production
@@ -84,9 +86,9 @@ core count. Agreement with the reference C++ implementation is 97.8–99.8% of
 reads; the residue is tie-breaking between equally scoring placements.
 
 The implementation is substantially faster and lighter. Against the C++ on the
-same inputs it is **2.28–2.88× faster single-threaded** and **6.16–7.84× at four
-threads**, reaching a best whole-run speedup of **17.0×** at 32 threads. Peak
-memory at one thread is **2.57–2.65 GB against 18.85 GB — 7.1–7.3× less**. The
+same inputs it is **2.18–2.85× faster single-threaded** and **6.60–7.65× at four
+threads**, reaching a best whole-run speedup of **17.4×** at 32 threads. Peak
+memory at one thread is **2.57–2.66 GB against 18.85 GB — 7.1–7.3× less**. The
 reduction comes from sizing the per-read bucket accumulator by the *query*
 rather than by the reference, so memory no longer scales with genome size.
 

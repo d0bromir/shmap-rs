@@ -11,10 +11,10 @@ re-measurement rewrites the sentences rather than leaving them quietly wrong.
 
 | | |
 |---|---|
-| `x86_64` | x86_64/current on a2 @ 19e55af (2026-12-22) |
+| `x86_64` | x86_64/current on a2 @ 2cf9577 (2026-12-23) |
 | `aarch64` | aarch64/current on galaxy @ 18d0f83627b5 (2026-09-12) |
 | reference | `x86_64` — macros ending `X` name it, `A` names `aarch64` |
-| input digest | `sha256:8234561eadb9a513` |
+| input digest | `sha256:1690d19210ea6c1f` |
 
 Regenerate with `python3 benchmarks/scripts/manuscript.py`; verify with `--check`,
 which fails if any value would change **or** if the draft uses a macro that no longer
@@ -33,12 +33,12 @@ everyone else, both from one computation so they cannot disagree.
 | `\shmCoresA` | 128 | cores | Cores on the second machine. | `hosts.toml :: cores` |
 | `\shmTopologyX` | 4 sockets $\times$ 16 cores, 4 NUMA nodes | — | Socket and NUMA layout of the reference machine. | `hosts.toml :: topology` |
 | `\shmTopologyA` | 1 socket $\times$ 128 cores, 1 NUMA node | — | Socket and NUMA layout of the second machine. | `hosts.toml :: topology` |
-| `\shmCommit` | 19e55af | — | Commit both result sets measure. | `current/manifest.json :: commit` |
-| `\shmMeasuredX` | 2026-12-22 | — | Date the reference set was measured. | `current/manifest.json :: finished` |
+| `\shmCommit` | 2cf9577 | — | Commit both result sets measure. | `current/manifest.json :: commit` |
+| `\shmMeasuredX` | 2026-12-23 | — | Date the reference set was measured. | `current/manifest.json :: finished` |
 | `\shmMeasuredA` | 2026-09-12 | — | Date the second set was measured. | `current/manifest.json :: finished` |
 | `\shmRustc` | 1.97.1 | — | Compiler both sets were built with. | `current/manifest.json :: rustc` |
 | `\shmSuiteVersion` | 1.2 | — | Benchmark suite version the sets belong to. | `benchmarks/data/suite.toml :: suite_version` |
-| `\shmVersion` | 2.0.0 | — | Release of shmap-rs the paper describes. | `Cargo.toml :: package.version` |
+| `\shmVersion` | 2.1.0 | — | Release of shmap-rs the paper describes. | `Cargo.toml :: package.version` |
 | `\shmLicense` | MPL-2.0 | — | Licence the implementation is published under. | `Cargo.toml :: package.license` |
 | `\shmAuthors` | Dobromir Panchev \and Pesho Ivanov | — | Byline, in the archive's own creator order. | `.zenodo.json :: creators[].name` |
 | `\shmOrcids` | Panchev 0009-0000-2636-2593; Ivanov 0000-0002-8119-3849 | — | ORCID of each author, in the same order. | `.zenodo.json :: creators[].orcid` |
@@ -76,31 +76,31 @@ everyone else, both from one computation so they cannot disagree.
 | `\shmNumBenchmarks` | 5 | — | Benchmarks in the suite. | `current/results.tsv :: benchmark` |
 | `\shmNumMetrics` | 3 | — | Similarity metrics each benchmark is run under. | `current/results.tsv :: metric` |
 | `\shmNumCells` | 15 | — | (benchmark, metric) pairs behind every range quoted. | `current/results.tsv :: benchmark, metric` |
-| `\shmSpeedupXMin` | 2.28 | x | Smallest single-threaded speedup over the C++, reference machine. | `current/results.tsv :: wall_s at threads=1, shmap-rs and cpp-shmap` |
-| `\shmSpeedupXMax` | 2.88 | x | Largest single-threaded speedup over the C++, reference machine. | `current/results.tsv :: wall_s at threads=1, shmap-rs and cpp-shmap` |
-| `\shmSpeedupXMedian` | 2.47 | x | Median single-threaded speedup over the C++, reference machine. | `current/results.tsv :: wall_s at threads=1, shmap-rs and cpp-shmap` |
+| `\shmSpeedupXMin` | 2.18 | x | Smallest single-threaded speedup over the C++, reference machine. | `current/results.tsv :: wall_s at threads=1, shmap-rs and cpp-shmap` |
+| `\shmSpeedupXMax` | 2.85 | x | Largest single-threaded speedup over the C++, reference machine. | `current/results.tsv :: wall_s at threads=1, shmap-rs and cpp-shmap` |
+| `\shmSpeedupXMedian` | 2.63 | x | Median single-threaded speedup over the C++, reference machine. | `current/results.tsv :: wall_s at threads=1, shmap-rs and cpp-shmap` |
 | `\shmSpeedupAMin` | 1.75 | x | Smallest single-threaded speedup over the C++, second machine. | `current/results.tsv :: wall_s at threads=1, shmap-rs and cpp-shmap` |
 | `\shmSpeedupAMax` | 2.55 | x | Largest single-threaded speedup over the C++, second machine. | `current/results.tsv :: wall_s at threads=1, shmap-rs and cpp-shmap` |
 | `\shmSpeedupAMedian` | 2.21 | x | Median single-threaded speedup over the C++, second machine. | `current/results.tsv :: wall_s at threads=1, shmap-rs and cpp-shmap` |
 | `\shmRssRsMin` | 2.57 | GB | Lowest peak RSS of shmap-rs, single-threaded, reference machine. | `current/results.tsv :: peak_rss_kb at threads=1, shmap-rs` |
-| `\shmRssRsMax` | 2.65 | GB | Highest peak RSS of shmap-rs, single-threaded, reference machine. | `current/results.tsv :: peak_rss_kb at threads=1, shmap-rs` |
+| `\shmRssRsMax` | 2.66 | GB | Highest peak RSS of shmap-rs, single-threaded, reference machine. | `current/results.tsv :: peak_rss_kb at threads=1, shmap-rs` |
 | `\shmRssCpp` | 18.85 | GB | Peak RSS of the C++, reference machine (median over cells). | `current/results.tsv :: peak_rss_kb, cpp-shmap` |
 | `\shmRssCppSpreadMB` | 6 | MB | How far the C++'s peak RSS moves across every benchmark. | `current/results.tsv :: peak_rss_kb, cpp-shmap, max minus min` |
 | `\shmMinHalflen` | 5 | — | Bucket half-length floor; the C++ allocates a slot per this many bases of the reference. | `src/buckets.rs :: MIN_HALFLEN` |
 | `\shmRssRatioMin` | 7.1 | x | Smallest peak-RSS advantage over the C++, paired within a cell. | `current/results.tsv :: peak_rss_kb, both implementations` |
 | `\shmRssRatioMax` | 7.3 | x | Largest peak-RSS advantage over the C++, paired within a cell. | `current/results.tsv :: peak_rss_kb, both implementations` |
-| `\shmRssRsFloor` | 1.85 | GB | Lowest peak RSS anywhere in the thread sweep. | `current/results.tsv :: peak_rss_kb, shmap-rs, all thread counts` |
+| `\shmRssRsFloor` | 1.88 | GB | Lowest peak RSS anywhere in the thread sweep. | `current/results.tsv :: peak_rss_kb, shmap-rs, all thread counts` |
 | `\shmRssRsFloorThreads` | 2 | — | Thread count at which it is lowest. | `current/results.tsv :: peak_rss_kb, shmap-rs, all thread counts` |
-| `\shmRssRsCap` | 7.60 | GB | Highest peak RSS at the sweep cap, across benchmarks. | `current/results.tsv :: peak_rss_kb, shmap-rs at threads=64` |
+| `\shmRssRsCap` | 7.64 | GB | Highest peak RSS at the sweep cap, across benchmarks. | `current/results.tsv :: peak_rss_kb, shmap-rs at threads=64` |
 | `\shmRssRsCapBench` | B04 | — | Benchmark that reaches it. | `current/results.tsv :: peak_rss_kb, shmap-rs at threads=64` |
 | `\shmRssRatioCap` | 2.5 | x | Peak-RSS advantage still held at the sweep cap, worst case. | `current/results.tsv :: peak_rss_kb, both implementations` |
 | `\shmKneeThreads` | 16 | — | Thread count the prose calls the reference machine's knee. | `constant in manuscript.py` |
 | `\shmCapThreads` | 64 | — | Highest thread count both machines sweep. | `benchmarks/data/hosts.toml :: thread_cap` |
-| `\shmScaleXKnee` | 6.2 | x | Median speedup at the knee, reference machine. | `current/results.tsv :: wall_s at threads=1 and threads=16` |
+| `\shmScaleXKnee` | 6.3 | x | Median speedup at the knee, reference machine. | `current/results.tsv :: wall_s at threads=1 and threads=16` |
 | `\shmScaleAKnee` | 10.0 | x | Median speedup at the knee, second machine. | `current/results.tsv :: wall_s at threads=1 and threads=16` |
-| `\shmScaleXCap` | 5.9 | x | Median speedup at the sweep cap, reference machine. | `current/results.tsv :: wall_s at threads=1 and threads=64` |
+| `\shmScaleXCap` | 6.3 | x | Median speedup at the sweep cap, reference machine. | `current/results.tsv :: wall_s at threads=1 and threads=64` |
 | `\shmScaleACap` | 12.9 | x | Median speedup at the sweep cap, second machine. | `current/results.tsv :: wall_s at threads=1 and threads=64` |
-| `\shmScaleXPeak` | 17.0 | x | Best speedup the reference machine reached anywhere in the matrix. | `current/results.tsv :: wall_s across the thread sweep` |
+| `\shmScaleXPeak` | 17.4 | x | Best speedup the reference machine reached anywhere in the matrix. | `current/results.tsv :: wall_s across the thread sweep` |
 | `\shmScaleXPeakThreads` | 32 | — | Thread count at which it reached it. | `current/results.tsv :: wall_s across the thread sweep` |
 | `\shmScaleXPeakBench` | B04 | — | Benchmark on which it reached it. | `current/results.tsv :: wall_s across the thread sweep` |
 | `\shmScaleAPeak` | 28.8 | x | Best speedup the second machine reached anywhere in the matrix. | `current/results.tsv :: wall_s across the thread sweep` |
@@ -114,11 +114,11 @@ everyone else, both from one computation so they cannot disagree.
 | `\shmAccMax` | 99.21 | % | Highest ground-truth accuracy across metrics on the simulated benchmark. | `current/checks.tsv :: check=ground_truth, detail` |
 | `\shmWrongQMax` | 6 | reads | Most confidently-wrong placements any metric produced. | `current/checks.tsv :: check=wrong_q60, detail` |
 | `\shmTopStage` | map: match\_rest | — | Costliest pipeline stage on the reference machine. | `current/profiles.tsv :: cpu_* stage timers at Containment/-@1` |
-| `\shmTopStageShare` | 20.9 | % | Its mean share of total CPU time across benchmarks. | `current/profiles.tsv :: cpu_* stage timers at Containment/-@1` |
+| `\shmTopStageShare` | 21.6 | % | Its mean share of total CPU time across benchmarks. | `current/profiles.tsv :: cpu_* stage timers at Containment/-@1` |
 | `\shmShiftStage` | map: match\_seeds | — | Stage whose CPU share moves most between the machines. | `current/profiles.tsv :: cpu_* stage timers at Containment/-@1` |
-| `\shmShiftPP` | 16.2 | pp | How far it moves, in percentage points. | `current/profiles.tsv :: cpu_* stage timers at Containment/-@1` |
-| `\shmMapRatioMin` | 1.11 | x | Smallest ratio of second-machine to reference-machine mapping time. | `current/results.tsv :: map_s at threads=1, shmap-rs` |
-| `\shmMapRatioMax` | 1.43 | x | Largest ratio of second-machine to reference-machine mapping time. | `current/results.tsv :: map_s at threads=1, shmap-rs` |
+| `\shmShiftPP` | 15.0 | pp | How far it moves, in percentage points. | `current/profiles.tsv :: cpu_* stage timers at Containment/-@1` |
+| `\shmMapRatioMin` | 1.10 | x | Smallest ratio of second-machine to reference-machine mapping time. | `current/results.tsv :: map_s at threads=1, shmap-rs` |
+| `\shmMapRatioMax` | 1.44 | x | Largest ratio of second-machine to reference-machine mapping time. | `current/results.tsv :: map_s at threads=1, shmap-rs` |
 
 ## Read with
 

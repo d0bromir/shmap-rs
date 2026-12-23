@@ -19,9 +19,9 @@ row, manifest, or historical archived run was relabeled or rewritten.
 | | |
 |---|---|
 | version | **2.0.0** |
-| commit | `19e55af` |
+| commit | `2cf9577` |
 | host | `a2` (64-core AVX-512, **4 sockets x 16 cores (NUMA)**, 376 GB RAM, Ubuntu 24.04, idle) |
-| measured | 2026-12-22 |
+| measured | 2026-12-23 |
 | suite / datasets | 1.2 / v3 |
 | parameters | `-k 25 -r 0.01 -t 0.4 -d 0.075 -o 0.3` |
 | invocations | 360 (0 failed) |
@@ -69,11 +69,11 @@ it was drawn from.
 <!-- BEGIN GENERATED: summary -->
 | | |
 |---|---|
-| Speed vs C++ `shmap`, single-threaded | **2.28–2.88x** |
-| Speed vs C++ at `-@ 4` | **6.16–7.84x** (the C++ cannot use more than one core) |
-| Peak memory, `-@1` | **2.57 GB – 2.65 GB vs 18.85 GB — 7.1x less** |
-| Peak memory, worst case | **7.60 GB** at `-@64` on B04 — 2.5x less than the C++. Memory grows with threads; see §3c |
-| Best whole-run thread speedup | **16.96x** (`-@ 32`, Jaccard, B04) |
+| Speed vs C++ `shmap`, single-threaded | **2.18–2.85x** |
+| Speed vs C++ at `-@ 4` | **6.60–7.65x** (the C++ cannot use more than one core) |
+| Peak memory, `-@1` | **2.57 GB – 2.66 GB vs 18.85 GB — 7.1x less** |
+| Peak memory, worst case | **7.64 GB** at `-@64` on B04 — 2.5x less than the C++. Memory grows with threads; see §3c |
+| Best whole-run thread speedup | **17.43x** (`-@ 32`, Jaccard, B04) |
 | Determinism | output byte-identical across all thread counts (15/15 benchmark×metric combinations) |
 <!-- END GENERATED: summary -->
 
@@ -95,9 +95,9 @@ Reads `D1-HIFI23K` against `REF-HS1`. Single-threaded is the like-for-like colum
 
 | metric | shmap-rs `-@1` | shmap-rs `-@4` | C++ | speedup `-@1` | speedup `-@4` | rs RSS | C++ RSS |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Containment | 40.27 s | 14.97 s | 96.89 s | **2.41x** | **6.47x** | 2.58 GB | 18.85 GB |
-| Jaccard | 50.09 s | 18.22 s | 123.80 s | **2.47x** | **6.79x** | 2.65 GB | 18.85 GB |
-| bucket_SH *(no refinement)* | 31.88 s | 12.45 s | 82.34 s | **2.58x** | **6.61x** | 2.64 GB | 18.85 GB |
+| Containment | 39.69 s | 14.65 s | 104.54 s | **2.63x** | **7.14x** | 2.61 GB | 18.85 GB |
+| Jaccard | 52.69 s | 17.99 s | 132.16 s | **2.51x** | **7.35x** | 2.61 GB | 18.85 GB |
+| bucket_SH *(no refinement)* | 32.07 s | 13.00 s | 88.00 s | **2.74x** | **6.77x** | 2.65 GB | 18.85 GB |
 
 | metric | mapped | mapq 60 | agreement with C++ (12 core PAF cols) |
 |---|---:|---:|---:|
@@ -111,9 +111,9 @@ Reads `D2-SIM24K` against `REF-HS1`. Single-threaded is the like-for-like column
 
 | metric | shmap-rs `-@1` | shmap-rs `-@4` | C++ | speedup `-@1` | speedup `-@4` | rs RSS | C++ RSS |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Containment | 32.26 s | 12.44 s | 83.63 s | **2.59x** | **6.72x** | 2.64 GB | 18.85 GB |
-| Jaccard | 45.28 s | 15.81 s | 110.64 s | **2.44x** | **7.00x** | 2.57 GB | 18.85 GB |
-| bucket_SH *(no refinement)* | 29.27 s | 11.68 s | 77.74 s | **2.66x** | **6.66x** | 2.61 GB | 18.85 GB |
+| Containment | 33.26 s | 13.38 s | 90.21 s | **2.71x** | **6.74x** | 2.66 GB | 18.85 GB |
+| Jaccard | 46.29 s | 16.05 s | 119.43 s | **2.58x** | **7.44x** | 2.61 GB | 18.85 GB |
+| bucket_SH *(no refinement)* | 29.46 s | 11.76 s | 82.47 s | **2.80x** | **7.01x** | 2.61 GB | 18.85 GB |
 
 | metric | mapped | mapq 60 | agreement with C++ (12 core PAF cols) |
 |---|---:|---:|---:|
@@ -127,9 +127,9 @@ Reads `D3-HIFI1X` against `REF-HS1`. Single-threaded is the like-for-like column
 
 | metric | shmap-rs `-@1` | shmap-rs `-@4` | C++ | speedup `-@1` | speedup `-@4` | rs RSS | C++ RSS |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Containment | 43.67 s | 15.97 s | 108.08 s | **2.47x** | **6.77x** | 2.61 GB | 18.85 GB |
-| Jaccard | 56.90 s | 19.63 s | 136.30 s | **2.40x** | **6.94x** | 2.61 GB | 18.85 GB |
-| bucket_SH *(no refinement)* | 36.28 s | 13.86 s | 91.74 s | **2.53x** | **6.62x** | 2.57 GB | 18.85 GB |
+| Containment | 44.10 s | 16.04 s | 115.88 s | **2.63x** | **7.22x** | 2.57 GB | 18.85 GB |
+| Jaccard | 57.31 s | 19.45 s | 144.23 s | **2.52x** | **7.42x** | 2.61 GB | 18.85 GB |
+| bucket_SH *(no refinement)* | 36.49 s | 13.81 s | 98.53 s | **2.70x** | **7.13x** | 2.61 GB | 18.85 GB |
 
 | metric | mapped | mapq 60 | agreement with C++ (12 core PAF cols) |
 |---|---:|---:|---:|
@@ -143,9 +143,9 @@ Reads `D4-HIFI10X` against `REF-HS1`. Single-threaded is the like-for-like colum
 
 | metric | shmap-rs `-@1` | shmap-rs `-@4` | C++ | speedup `-@1` | speedup `-@4` | rs RSS | C++ RSS |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Containment | 370.49 s | 115.85 s | 888.09 s | **2.40x** | **7.67x** | 2.61 GB | 18.85 GB |
-| Jaccard | 509.25 s | 151.69 s | 1189.83 s | **2.34x** | **7.84x** | 2.57 GB | 18.85 GB |
-| bucket_SH *(no refinement)* | 294.20 s | 96.18 s | 670.44 s | **2.28x** | **6.97x** | 2.62 GB | 18.85 GB |
+| Containment | 373.51 s | 116.16 s | 888.78 s | **2.38x** | **7.65x** | 2.61 GB | 18.85 GB |
+| Jaccard | 525.91 s | 154.95 s | 1145.59 s | **2.18x** | **7.39x** | 2.62 GB | 18.85 GB |
+| bucket_SH *(no refinement)* | 290.41 s | 94.57 s | 675.37 s | **2.33x** | **7.14x** | 2.66 GB | 18.85 GB |
 
 | metric | mapped | mapq 60 | agreement with C++ (12 core PAF cols) |
 |---|---:|---:|---:|
@@ -159,9 +159,9 @@ Reads `D6-ONT24K` against `REF-HS1`. Single-threaded is the like-for-like column
 
 | metric | shmap-rs `-@1` | shmap-rs `-@4` | C++ | speedup `-@1` | speedup `-@4` | rs RSS | C++ RSS |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Containment | 19.87 s | 8.59 s | 55.56 s | **2.80x** | **6.47x** | 2.62 GB | 18.85 GB |
-| Jaccard | 22.49 s | 9.59 s | 59.11 s | **2.63x** | **6.16x** | 2.61 GB | 18.85 GB |
-| bucket_SH *(no refinement)* | 18.87 s | 7.96 s | 54.30 s | **2.88x** | **6.82x** | 2.58 GB | 18.85 GB |
+| Containment | 19.91 s | 8.40 s | 55.42 s | **2.78x** | **6.60x** | 2.57 GB | 18.85 GB |
+| Jaccard | 23.12 s | 9.19 s | 60.86 s | **2.63x** | **6.62x** | 2.57 GB | 18.85 GB |
+| bucket_SH *(no refinement)* | 18.89 s | 8.01 s | 53.88 s | **2.85x** | **6.73x** | 2.57 GB | 18.85 GB |
 
 | metric | mapped | mapq 60 | agreement with C++ (12 core PAF cols) |
 |---|---:|---:|---:|
@@ -199,61 +199,61 @@ Output is **byte-identical across every thread count**, on every benchmark and m
 
 | `-@` | Containment | Jaccard | bucket_SH | best speedup vs `-@1` |
 |---:|---:|---:|---:|---:|
-| 1 | 40.27 s | 50.09 s | 31.88 s | 1.00x |
-| 2 | 25.37 s | 31.64 s | 21.97 s | 1.59x |
-| 4 | 14.97 s | 18.22 s | 12.45 s | 2.75x |
-| 8 | 9.15 s | 10.82 s | 7.98 s | 4.63x |
-| 16 | 6.51 s | 7.90 s | 6.10 s | 6.34x |
-| 32 | 6.33 s | 6.10 s | 6.37 s | 8.21x |
-| 64 | 6.77 s | 6.81 s | 6.17 s | 7.36x |
+| 1 | 39.69 s | 52.69 s | 32.07 s | 1.00x |
+| 2 | 26.25 s | 32.61 s | 21.79 s | 1.62x |
+| 4 | 14.65 s | 17.99 s | 13.00 s | 2.93x |
+| 8 | 9.11 s | 11.01 s | 8.19 s | 4.79x |
+| 16 | 6.33 s | 7.39 s | 5.97 s | 7.13x |
+| 32 | 6.30 s | 5.89 s | 5.75 s | 8.95x |
+| 64 | 6.33 s | 6.72 s | 6.24 s | 7.84x |
 
 ### B02 — Simulated 24 kb, 0.96x — long reads with ground truth (`D2-SIM24K`)
 
 | `-@` | Containment | Jaccard | bucket_SH | best speedup vs `-@1` |
 |---:|---:|---:|---:|---:|
-| 1 | 32.26 s | 45.28 s | 29.27 s | 1.00x |
-| 2 | 21.72 s | 28.39 s | 19.96 s | 1.59x |
-| 4 | 12.44 s | 15.81 s | 11.68 s | 2.86x |
-| 8 | 7.85 s | 9.41 s | 7.35 s | 4.81x |
-| 16 | 5.92 s | 7.15 s | 5.70 s | 6.33x |
-| 32 | 6.17 s | 5.91 s | 6.14 s | 7.66x |
-| 64 | 6.32 s | 6.01 s | 6.36 s | 7.53x |
+| 1 | 33.26 s | 46.29 s | 29.46 s | 1.00x |
+| 2 | 22.16 s | 28.76 s | 20.55 s | 1.61x |
+| 4 | 13.38 s | 16.05 s | 11.76 s | 2.88x |
+| 8 | 7.98 s | 9.82 s | 7.57 s | 4.71x |
+| 16 | 6.12 s | 6.99 s | 5.72 s | 6.62x |
+| 32 | 5.91 s | 5.60 s | 5.70 s | 8.27x |
+| 64 | 6.18 s | 5.92 s | 5.86 s | 7.82x |
 
 ### B03 — Real HiFi 12.8 kb, 1x — the long-standing reference workload (`D3-HIFI1X`)
 
 | `-@` | Containment | Jaccard | bucket_SH | best speedup vs `-@1` |
 |---:|---:|---:|---:|---:|
-| 1 | 43.67 s | 56.90 s | 36.28 s | 1.00x |
-| 2 | 28.21 s | 34.39 s | 24.56 s | 1.65x |
-| 4 | 15.97 s | 19.63 s | 13.86 s | 2.90x |
-| 8 | 9.55 s | 11.13 s | 8.50 s | 5.11x |
-| 16 | 6.93 s | 7.96 s | 6.31 s | 7.15x |
-| 32 | 6.31 s | 6.51 s | 6.34 s | 8.74x |
-| 64 | 6.98 s | 6.99 s | 6.37 s | 8.14x |
+| 1 | 44.10 s | 57.31 s | 36.49 s | 1.00x |
+| 2 | 28.38 s | 35.41 s | 23.99 s | 1.62x |
+| 4 | 16.04 s | 19.45 s | 13.81 s | 2.95x |
+| 8 | 9.17 s | 11.63 s | 8.53 s | 4.93x |
+| 16 | 6.92 s | 7.52 s | 6.36 s | 7.62x |
+| 32 | 6.72 s | 6.51 s | 6.52 s | 8.80x |
+| 64 | 6.76 s | 6.80 s | 6.98 s | 8.43x |
 
 ### B04 — Real HiFi 12.8 kb, 10x — depth, where mapping dominates indexing (`D4-HIFI10X`)
 
 | `-@` | Containment | Jaccard | bucket_SH | best speedup vs `-@1` |
 |---:|---:|---:|---:|---:|
-| 1 | 370.49 s | 509.25 s | 294.20 s | 1.00x |
-| 2 | 213.77 s | 273.56 s | 163.82 s | 1.86x |
-| 4 | 115.85 s | 151.69 s | 96.18 s | 3.36x |
-| 8 | 60.32 s | 78.66 s | 50.03 s | 6.47x |
-| 16 | 32.98 s | 42.60 s | 28.84 s | 11.95x |
-| 32 | 29.56 s | 30.03 s | 29.38 s | 16.96x |
-| 64 | 32.45 s | 32.07 s | 30.65 s | 15.88x |
+| 1 | 373.51 s | 525.91 s | 290.41 s | 1.00x |
+| 2 | 202.66 s | 286.86 s | 166.83 s | 1.84x |
+| 4 | 116.16 s | 154.95 s | 94.57 s | 3.39x |
+| 8 | 60.48 s | 80.18 s | 49.20 s | 6.56x |
+| 16 | 32.97 s | 42.98 s | 28.41 s | 12.24x |
+| 32 | 30.22 s | 30.17 s | 29.39 s | 17.43x |
+| 64 | 32.07 s | 32.46 s | 31.41 s | 16.20x |
 
 ### B05 — Real ONT 23.8 kb, 0.70x — a different error profile (`D6-ONT24K`)
 
 | `-@` | Containment | Jaccard | bucket_SH | best speedup vs `-@1` |
 |---:|---:|---:|---:|---:|
-| 1 | 19.87 s | 22.49 s | 18.87 s | 1.00x |
-| 2 | 14.40 s | 15.62 s | 13.55 s | 1.44x |
-| 4 | 8.59 s | 9.59 s | 7.96 s | 2.37x |
-| 8 | 5.67 s | 6.56 s | 5.75 s | 3.50x |
-| 16 | 5.29 s | 5.32 s | 4.87 s | 4.23x |
-| 32 | 5.09 s | 4.93 s | 5.08 s | 4.56x |
-| 64 | 5.58 s | 5.32 s | 5.59 s | 4.23x |
+| 1 | 19.91 s | 23.12 s | 18.89 s | 1.00x |
+| 2 | 14.13 s | 15.78 s | 13.56 s | 1.47x |
+| 4 | 8.40 s | 9.19 s | 8.01 s | 2.52x |
+| 8 | 6.06 s | 6.40 s | 5.50 s | 3.61x |
+| 16 | 5.10 s | 5.47 s | 5.47 s | 4.23x |
+| 32 | 5.67 s | 5.33 s | 5.09 s | 4.34x |
+| 64 | 5.61 s | 5.97 s | 5.16 s | 3.87x |
 <!-- END GENERATED: thread-scaling -->
 
 Whole-run scaling is best at depth simply because there is enough mapping work to bury the fixed
@@ -346,50 +346,50 @@ Containment. shmap-rs's split comes from its own `-x`/`--profile-log` report; th
 <!-- BEGIN GENERATED: phase-split -->
 | benchmark | impl | `-@` | index | mapping | total | index share | mapping speedup |
 |---|---|---:|---:|---:|---:|---:|---:|
-| B01 | shmap-rs | 1 | 7.37 s | 32.36 s | 40.27 s | 18% | 1.00x |
-| B01 | shmap-rs | 2 | 5.91 s | 18.58 s | 25.37 s | 23% | 1.74x |
-| B01 | shmap-rs | 4 | 4.06 s | 10.19 s | 14.97 s | 27% | 3.18x |
-| B01 | shmap-rs | 8 | 3.27 s | 5.03 s | 9.15 s | 36% | 6.44x |
-| B01 | shmap-rs | 16 | 3.08 s | 2.62 s | 6.51 s | 47% | 12.33x |
-| B01 | shmap-rs | 32 | 3.12 s | 2.31 s | 6.33 s | 49% | 13.98x |
-| B01 | shmap-rs | 64 | 3.31 s | 2.39 s | 6.77 s | 49% | 13.55x |
-| B01 | cpp-shmap | 1 | 31.11 s | 65.77 s | 96.89 s | 32% | — |
+| B01 | shmap-rs | 1 | 7.06 s | 32.14 s | 39.69 s | 18% | 1.00x |
+| B01 | shmap-rs | 2 | 5.93 s | 19.30 s | 26.25 s | 23% | 1.67x |
+| B01 | shmap-rs | 4 | 3.70 s | 9.89 s | 14.65 s | 25% | 3.25x |
+| B01 | shmap-rs | 8 | 3.06 s | 5.14 s | 9.11 s | 34% | 6.25x |
+| B01 | shmap-rs | 16 | 2.90 s | 2.63 s | 6.33 s | 46% | 12.20x |
+| B01 | shmap-rs | 32 | 3.11 s | 2.51 s | 6.30 s | 49% | 12.81x |
+| B01 | shmap-rs | 64 | 3.00 s | 2.62 s | 6.33 s | 47% | 12.26x |
+| B01 | cpp-shmap | 1 | 32.68 s | 71.70 s | 104.54 s | 31% | — |
 | | | | | | | | |
-| B02 | shmap-rs | 1 | 6.98 s | 24.91 s | 32.26 s | 22% | 1.00x |
-| B02 | shmap-rs | 2 | 6.16 s | 14.81 s | 21.72 s | 28% | 1.68x |
-| B02 | shmap-rs | 4 | 3.62 s | 7.93 s | 12.44 s | 29% | 3.14x |
-| B02 | shmap-rs | 8 | 2.88 s | 4.06 s | 7.85 s | 37% | 6.14x |
-| B02 | shmap-rs | 16 | 3.04 s | 2.16 s | 5.92 s | 51% | 11.55x |
-| B02 | shmap-rs | 32 | 3.17 s | 2.07 s | 6.17 s | 51% | 12.03x |
-| B02 | shmap-rs | 64 | 3.18 s | 2.15 s | 6.32 s | 50% | 11.60x |
-| B02 | cpp-shmap | 1 | 31.03 s | 52.60 s | 83.63 s | 37% | — |
+| B02 | shmap-rs | 1 | 7.54 s | 25.30 s | 33.26 s | 23% | 1.00x |
+| B02 | shmap-rs | 2 | 5.95 s | 15.16 s | 22.16 s | 27% | 1.67x |
+| B02 | shmap-rs | 4 | 4.21 s | 8.28 s | 13.38 s | 31% | 3.06x |
+| B02 | shmap-rs | 8 | 2.95 s | 4.14 s | 7.98 s | 37% | 6.11x |
+| B02 | shmap-rs | 16 | 3.19 s | 2.13 s | 6.12 s | 52% | 11.90x |
+| B02 | shmap-rs | 32 | 3.16 s | 2.12 s | 5.91 s | 53% | 11.94x |
+| B02 | shmap-rs | 64 | 3.09 s | 2.20 s | 6.18 s | 50% | 11.52x |
+| B02 | cpp-shmap | 1 | 32.80 s | 57.44 s | 90.21 s | 36% | — |
 | | | | | | | | |
-| B03 | shmap-rs | 1 | 6.96 s | 36.36 s | 43.67 s | 16% | 1.00x |
-| B03 | shmap-rs | 2 | 5.91 s | 21.21 s | 28.21 s | 21% | 1.71x |
-| B03 | shmap-rs | 4 | 3.71 s | 11.38 s | 15.97 s | 23% | 3.20x |
-| B03 | shmap-rs | 8 | 2.94 s | 5.84 s | 9.55 s | 31% | 6.23x |
-| B03 | shmap-rs | 16 | 3.14 s | 3.06 s | 6.93 s | 45% | 11.90x |
-| B03 | shmap-rs | 32 | 2.90 s | 2.73 s | 6.31 s | 46% | 13.31x |
-| B03 | shmap-rs | 64 | 3.10 s | 2.94 s | 6.98 s | 44% | 12.38x |
-| B03 | cpp-shmap | 1 | 31.08 s | 77.00 s | 108.08 s | 29% | — |
+| B03 | shmap-rs | 1 | 7.09 s | 36.54 s | 44.10 s | 16% | 1.00x |
+| B03 | shmap-rs | 2 | 6.01 s | 21.55 s | 28.38 s | 21% | 1.70x |
+| B03 | shmap-rs | 4 | 3.91 s | 11.34 s | 16.04 s | 24% | 3.22x |
+| B03 | shmap-rs | 8 | 2.58 s | 5.80 s | 9.17 s | 28% | 6.30x |
+| B03 | shmap-rs | 16 | 3.12 s | 3.05 s | 6.92 s | 45% | 11.97x |
+| B03 | shmap-rs | 32 | 3.08 s | 2.76 s | 6.72 s | 46% | 13.24x |
+| B03 | shmap-rs | 64 | 2.98 s | 3.04 s | 6.76 s | 44% | 12.04x |
+| B03 | cpp-shmap | 1 | 32.81 s | 83.07 s | 115.88 s | 28% | — |
 | | | | | | | | |
-| B04 | shmap-rs | 1 | 7.07 s | 362.94 s | 370.49 s | 2% | 1.00x |
-| B04 | shmap-rs | 2 | 5.93 s | 206.99 s | 213.77 s | 3% | 1.75x |
-| B04 | shmap-rs | 4 | 4.13 s | 110.74 s | 115.85 s | 4% | 3.28x |
-| B04 | shmap-rs | 8 | 2.52 s | 56.81 s | 60.32 s | 4% | 6.39x |
-| B04 | shmap-rs | 16 | 2.89 s | 29.36 s | 32.98 s | 9% | 12.36x |
-| B04 | shmap-rs | 32 | 3.16 s | 25.55 s | 29.56 s | 11% | 14.20x |
-| B04 | shmap-rs | 64 | 3.45 s | 27.96 s | 32.45 s | 11% | 12.98x |
-| B04 | cpp-shmap | 1 | 35.35 s | 852.74 s | 888.09 s | 4% | — |
+| B04 | shmap-rs | 1 | 7.17 s | 366.02 s | 373.51 s | 2% | 1.00x |
+| B04 | shmap-rs | 2 | 6.01 s | 195.92 s | 202.66 s | 3% | 1.87x |
+| B04 | shmap-rs | 4 | 3.74 s | 111.73 s | 116.16 s | 3% | 3.28x |
+| B04 | shmap-rs | 8 | 2.70 s | 56.84 s | 60.48 s | 4% | 6.44x |
+| B04 | shmap-rs | 16 | 2.98 s | 29.32 s | 32.97 s | 9% | 12.49x |
+| B04 | shmap-rs | 32 | 3.37 s | 25.93 s | 30.22 s | 11% | 14.12x |
+| B04 | shmap-rs | 64 | 3.18 s | 27.76 s | 32.07 s | 10% | 13.19x |
+| B04 | cpp-shmap | 1 | 36.09 s | 852.69 s | 888.78 s | 4% | — |
 | | | | | | | | |
-| B05 | shmap-rs | 1 | 7.15 s | 12.29 s | 19.87 s | 36% | 1.00x |
-| B05 | shmap-rs | 2 | 5.89 s | 7.28 s | 14.40 s | 41% | 1.69x |
-| B05 | shmap-rs | 4 | 3.81 s | 3.90 s | 8.59 s | 44% | 3.15x |
-| B05 | shmap-rs | 8 | 2.96 s | 2.03 s | 5.67 s | 52% | 6.06x |
-| B05 | shmap-rs | 16 | 3.03 s | 1.60 s | 5.29 s | 57% | 7.70x |
-| B05 | shmap-rs | 32 | 2.75 s | 1.55 s | 5.09 s | 54% | 7.92x |
-| B05 | shmap-rs | 64 | 3.02 s | 1.62 s | 5.58 s | 54% | 7.57x |
-| B05 | cpp-shmap | 1 | 32.76 s | 22.83 s | 55.56 s | 59% | — |
+| B05 | shmap-rs | 1 | 7.15 s | 12.39 s | 19.91 s | 36% | 1.00x |
+| B05 | shmap-rs | 2 | 5.97 s | 7.20 s | 14.13 s | 42% | 1.72x |
+| B05 | shmap-rs | 4 | 3.75 s | 3.89 s | 8.40 s | 45% | 3.19x |
+| B05 | shmap-rs | 8 | 3.25 s | 2.01 s | 6.06 s | 54% | 6.16x |
+| B05 | shmap-rs | 16 | 2.91 s | 1.59 s | 5.10 s | 57% | 7.80x |
+| B05 | shmap-rs | 32 | 3.36 s | 1.53 s | 5.67 s | 59% | 8.10x |
+| B05 | shmap-rs | 64 | 3.03 s | 1.66 s | 5.61 s | 54% | 7.47x |
+| B05 | cpp-shmap | 1 | 32.21 s | 23.21 s | 55.42 s | 58% | — |
 | | | | | | | | |
 <!-- END GENERATED: phase-split -->
 
@@ -408,11 +408,11 @@ RSS is a function of thread count as well as of input.
 <!-- BEGIN GENERATED: memory-scaling -->
 | benchmark | `-@1` | `-@2` | `-@4` | `-@8` | `-@16` | `-@32` | `-@64` | growth |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| B01 | 2.58 GB | 1.89 GB | 1.89 GB | 2.08 GB | 2.09 GB | 2.34 GB | 2.84 GB | **1.1x** |
-| B02 | 2.64 GB | 1.90 GB | 1.98 GB | 2.17 GB | 2.07 GB | 2.32 GB | 2.78 GB | **1.1x** |
-| B03 | 2.61 GB | 1.90 GB | 1.98 GB | 2.16 GB | 2.49 GB | 3.16 GB | 4.17 GB | **1.6x** |
-| B04 | 2.61 GB | 1.90 GB | 1.99 GB | 2.28 GB | 2.50 GB | 6.07 GB | 7.60 GB | **2.9x** |
-| B05 | 2.62 GB | 1.89 GB | 1.94 GB | 2.11 GB | 2.18 GB | 2.51 GB | 3.34 GB | **1.3x** |
+| B01 | 2.61 GB | 1.89 GB | 1.94 GB | 2.13 GB | 2.12 GB | 2.32 GB | 2.90 GB | **1.1x** |
+| B02 | 2.66 GB | 1.89 GB | 1.95 GB | 2.10 GB | 2.07 GB | 2.35 GB | 2.78 GB | **1.0x** |
+| B03 | 2.57 GB | 1.89 GB | 1.97 GB | 2.22 GB | 2.45 GB | 3.09 GB | 4.13 GB | **1.6x** |
+| B04 | 2.61 GB | 1.90 GB | 1.98 GB | 2.20 GB | 2.46 GB | 5.66 GB | 6.88 GB | **2.6x** |
+| B05 | 2.57 GB | 1.90 GB | 1.91 GB | 2.05 GB | 2.24 GB | 2.69 GB | 3.54 GB | **1.4x** |
 <!-- END GENERATED: memory-scaling -->
 
 The growth is mild on a shallow read set and several-fold on a deep one: at 1.1x coverage the whole
@@ -465,75 +465,75 @@ Shares of `query_mapping`, single-threaded. Indented rows are part of the row ab
 
 | stage | Containment | Jaccard | bucket_SH |
 |---|---:|---:|---:|
-| `match_rest` | 34.6% | 54.0% | 15.3% |
-| ⌐ `refine` | 20.9% | 39.4% | 0.5% |
-| `prepare` | 23.1% | 14.8% | 26.9% |
-| ⌐ `collect_kmer_info` | 14.3% | 8.6% | 15.3% |
-| `match_seeds` | 19.1% | 14.3% | 26.1% |
-| `sketching` | 20.3% | 14.7% | 27.8% |
-| `bucket_merge` | 2.7% | 2.0% | 3.6% |
-| *`query_mapping` total* | *29.0 s* | *39.7 s* | *21.3 s* |
+| `match_rest` | 36.0% | 55.4% | 14.5% |
+| ⌐ `refine` | 22.3% | 42.0% | 0.4% |
+| `prepare` | 20.4% | 14.0% | 26.7% |
+| ⌐ `collect_kmer_info` | 11.5% | 7.8% | 14.7% |
+| `match_seeds` | 20.9% | 14.7% | 28.0% |
+| `sketching` | 20.7% | 14.4% | 28.0% |
+| `bucket_merge` | 1.9% | 1.3% | 2.6% |
+| *`query_mapping` total* | *28.9 s* | *42.2 s* | *21.7 s* |
 
 **B02** — Simulated 24 kb, 0.96x — long reads with ground truth
 
 | stage | Containment | Jaccard | bucket_SH |
 |---|---:|---:|---:|
-| `match_rest` | 26.4% | 52.0% | 14.2% |
-| ⌐ `refine` | 13.2% | 37.1% | 0.4% |
-| `prepare` | 22.4% | 14.9% | 26.0% |
-| ⌐ `collect_kmer_info` | 12.3% | 8.6% | 14.2% |
-| `match_seeds` | 24.5% | 16.2% | 28.6% |
-| `sketching` | 23.2% | 14.7% | 27.2% |
-| `bucket_merge` | 3.2% | 2.0% | 3.7% |
-| *`query_mapping` total* | *22.5 s* | *34.8 s* | *19.1 s* |
+| `match_rest` | 26.1% | 53.3% | 13.7% |
+| ⌐ `refine` | 13.3% | 39.2% | 0.4% |
+| `prepare` | 22.2% | 14.5% | 25.8% |
+| ⌐ `collect_kmer_info` | 12.2% | 8.4% | 14.0% |
+| `match_seeds` | 26.1% | 16.6% | 30.6% |
+| `sketching` | 23.0% | 14.2% | 27.0% |
+| `bucket_merge` | 2.2% | 1.4% | 2.6% |
+| *`query_mapping` total* | *22.8 s* | *36.2 s* | *19.4 s* |
 
 **B03** — Real HiFi 12.8 kb, 1x — the long-standing reference workload
 
 | stage | Containment | Jaccard | bucket_SH |
 |---|---:|---:|---:|
-| `match_rest` | 34.4% | 52.4% | 14.2% |
-| ⌐ `refine` | 21.0% | 37.7% | 0.7% |
-| `prepare` | 18.2% | 13.5% | 24.2% |
-| ⌐ `collect_kmer_info` | 9.5% | 7.4% | 13.0% |
-| `match_seeds` | 24.3% | 17.6% | 31.5% |
-| `sketching` | 17.2% | 12.3% | 22.5% |
-| `bucket_merge` | 5.6% | 4.0% | 7.2% |
-| *`query_mapping` total* | *31.7 s* | *43.7 s* | *23.7 s* |
+| `match_rest` | 34.7% | 53.8% | 13.9% |
+| ⌐ `refine` | 22.0% | 40.2% | 0.7% |
+| `prepare` | 18.3% | 13.0% | 23.6% |
+| ⌐ `collect_kmer_info` | 9.8% | 7.2% | 12.3% |
+| `match_seeds` | 25.7% | 18.2% | 34.2% |
+| `sketching` | 17.2% | 12.0% | 22.7% |
+| `bucket_merge` | 3.8% | 2.7% | 5.1% |
+| *`query_mapping` total* | *31.3 s* | *44.6 s* | *24.2 s* |
 
 **B04** — Real HiFi 12.8 kb, 10x — depth, where mapping dominates indexing
 
 | stage | Containment | Jaccard | bucket_SH |
 |---|---:|---:|---:|
-| `match_rest` | 34.7% | 53.9% | 13.7% |
-| ⌐ `refine` | 21.5% | 39.4% | 0.7% |
-| `prepare` | 17.5% | 12.4% | 23.1% |
-| ⌐ `collect_kmer_info` | 9.3% | 6.7% | 12.2% |
-| `match_seeds` | 24.5% | 17.5% | 32.3% |
-| `sketching` | 17.3% | 12.0% | 23.0% |
-| `bucket_merge` | 5.6% | 3.9% | 7.4% |
-| *`query_mapping` total* | *315.5 s* | *455.1 s* | *238.0 s* |
+| `match_rest` | 35.1% | 55.2% | 12.9% |
+| ⌐ `refine` | 22.7% | 41.5% | 0.7% |
+| `prepare` | 17.5% | 12.2% | 23.4% |
+| ⌐ `collect_kmer_info` | 9.3% | 6.6% | 12.5% |
+| `match_seeds` | 26.0% | 18.2% | 34.7% |
+| `sketching` | 17.2% | 11.7% | 23.5% |
+| `bucket_merge` | 3.8% | 2.6% | 5.1% |
+| *`query_mapping` total* | *316.6 s* | *467.9 s* | *228.5 s* |
 
 **B05** — Real ONT 23.8 kb, 0.70x — a different error profile
 
 | stage | Containment | Jaccard | bucket_SH |
 |---|---:|---:|---:|
-| `match_rest` | 17.4% | 35.0% | 9.9% |
-| ⌐ `refine` | 8.2% | 23.3% | 0.3% |
-| `prepare` | 33.5% | 26.0% | 36.9% |
-| ⌐ `collect_kmer_info` | 17.3% | 13.6% | 20.0% |
-| `match_seeds` | 8.0% | 6.9% | 9.0% |
-| `sketching` | 38.6% | 30.0% | 41.6% |
-| `bucket_merge` | 2.1% | 1.6% | 2.2% |
-| *`query_mapping` total* | *10.6 s* | *13.5 s* | *9.5 s* |
+| `match_rest` | 19.3% | 37.7% | 9.6% |
+| ⌐ `refine` | 9.4% | 24.8% | 0.3% |
+| `prepare` | 33.0% | 26.0% | 36.7% |
+| ⌐ `collect_kmer_info` | 18.0% | 14.4% | 19.8% |
+| `match_seeds` | 8.3% | 6.7% | 9.0% |
+| `sketching` | 37.6% | 28.2% | 42.8% |
+| `bucket_merge` | 1.3% | 1.1% | 1.5% |
+| *`query_mapping` total* | *10.6 s* | *14.4 s* | *9.4 s* |
 
 ### Indexing against thread count (B01, Containment)
 
 | stage | `-@1` | `-@2` | `-@4` | `-@8` | `-@16` | `-@32` | `-@64` |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `indexing` (s) | 7.4 | 5.9 | 4.2 | 3.0 | 3.1 | 3.4 | 3.3 |
-| `index_reading` (s) | 6.5 | 3.0 | 2.3 | 1.9 | 1.9 | 1.8 | 2.4 |
-| `index_sketching` (s) | 5.4 | 5.2 | 5.4 | 6.3 | 10.0 | 14.6 | 16.9 |
-| `index_collecting` (s) | 3.4 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| `indexing` (s) | 7.1 | 5.8 | 4.0 | 2.9 | 2.6 | 3.1 | 3.0 |
+| `index_reading` (s) | 4.4 | 2.9 | 2.3 | 1.9 | 1.8 | 1.9 | 1.9 |
+| `index_sketching` (s) | 5.5 | 5.3 | 5.5 | 6.3 | 8.9 | 14.7 | 17.9 |
+| `index_collecting` (s) | 3.3 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 <!-- END GENERATED: stage-breakdown -->
 
 **As charts.** These shares drawn as pie charts, per benchmark:

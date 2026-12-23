@@ -7,11 +7,11 @@ transformation the code does not perform.
 | | |
 |---|---|
 | result set | `current` |
-| commit | `19e55af` |
+| commit | `2cf9577` |
 | host | `a2` |
-| measured | 2026-12-22 |
+| measured | 2026-12-23 |
 | suite / datasets | 1.2 / 3 |
-| input digest | `sha256:3eb4534fef19f53e` |
+| input digest | `sha256:c5fb8f3bd523d0f2` |
 
 Regenerate with `python3 benchmarks/scripts/paper.py`; verify with `--check`, which fails if any
 artifact would change. Each artifact is emitted twice: a `.tex` fragment to `\input`
