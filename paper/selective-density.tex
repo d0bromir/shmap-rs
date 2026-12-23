@@ -1,0 +1,731 @@
+% selective-density.tex -- DRAFT methods paper, not yet registered.
+%
+% STATUS: DRAFT FOR REVIEW. This file is deliberately NOT in build_paper.py's
+% DOCS registry nor manuscript.py's DRAFTS list, so `make paper-check` neither
+% builds nor lints it. That is intentional at this stage and must be resolved
+% before submission:
+%
+%   1. Every number below is TRANSCRIBED from RESULTS.md, with a provenance
+%      comment naming the section. They are NOT \shm macros. Before submission
+%      these must be emitted by manuscript.py from the promoted result sets, or
+%      this draft will drift exactly the way the other two were written to
+%      prevent. Each transcribed value carries `% src: RESULTS.md <section>`.
+%   2. The selective-density measurements are from binary 1.3.1 at 988c678,
+%      NOT the current 2.0.0 release. They must be re-measured on the current
+%      build before any of them is submitted.
+%   3. Sections marked TODO-EXPERIMENT describe work that has NOT been run.
+%      No number is invented for them. They are gaps, not results.
+%
+% AUTHORSHIP: Dobromir Panchev only. Pesho Ivanov has consented to publication
+% of these results on the condition that he is not listed as an author; the
+% upstream algorithm is cited as software (repository + committed draft PDF at
+% a pinned commit), not as a co-authored manuscript.
+%
+% NOTE, unresolved and separate from this draft: .zenodo.json and CITATION.cff
+% still list Ivanov as a creator of the software record. Whether that should
+% change is his call, not something to edit silently.
+%
+% LITERATURE CHECK (2026-12-19): the general claim "denser sampling improves
+% mapping in repeats" is NOT novel -- see Li 2021 (minimap2 v2.22), Jain 2020
+% (weighted minimizers), and the Ndiaye 2024 survey. The contribution here is
+% narrowed accordingly: the uncertainty-targeted two-pass density scheme, the
+% quantified failure of scoring-side alternatives in a set-overlap mapper, and
+% the confidence/accuracy decoupling. See the Discussion.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black,
+            citecolor=blue!45!black}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.4em}
+
+% Draft marker: visible, so a reviewer of this file cannot mistake it for a
+% finished manuscript.
+\usepackage{xcolor}
+\newcommand{\todoexp}[1]{\par\noindent\textcolor{red!70!black}{\textbf{[TODO-EXPERIMENT]} #1}\par}
+\newcommand{\todofix}[1]{\textcolor{red!70!black}{\textbf{[TODO]} #1}}
+
+\title{\textbf{Selective sketch density: recovering repeat placement accuracy
+       without densifying the whole genome}}
+\author{Dobromir Panchev\\
+  \small\todofix{affiliation}\\
+  \small\texttt{dobromir.panchev@gmail.com}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Sketch-based long-read mappers sample a fraction of a reference's $k$-mers and
+locate reads by set overlap rather than alignment. Their placement errors in
+repetitive sequence are widely attributed to the sketching approach. We show
+that, for a set-overlap mapper operating at a fixed sampling rate, the limit is
+the \emph{information content of the sample} rather than the scoring rule: three
+independent scoring-side interventions --- frequency blacklisting, rarity
+weighting, and rarity tie-breaking --- each degrade accuracy monotonically,
+while raising the sampling rate from $0.01$ to $0.10$ recovers essentially all
+of the accuracy gap to a state-of-the-art repeat-aware mapper, at roughly
+$15\times$ its speed. % src: RESULTS.md 8, density sweep
+Global densification is expensive: it costs $7\times$ peak memory and
+$6.6\times$ wall time to repair errors concentrated in $6.3\%$ of the genome.
+We therefore propose \emph{selective sketch density}, a two-pass scheme that
+derives target regions from the mapper's own first-pass mapping confidence ---
+no repeat annotation and no ground truth --- builds a dense secondary index
+over only those regions, and re-maps only the reads the first pass left
+ambiguous. On simulated reads with known truth this recovers $78$--$90\%$ of
+the global-density accuracy gain at $3.0$--$3.5\times$ wall time and no measured
+increase in peak memory. We also report a recurring evaluation trap: in three
+independent interventions, reported confidence rose while accuracy fell.
+Finally, we show that mapping near the sensitivity threshold is governed by the
+\emph{distribution} of per-read error rates rather than their mean, with a
+closed-form operating envelope that predicts the observed cliff.
+\end{abstract}
+
+\section{Introduction}
+
+Sketch-based mappers replace base-level alignment with $k$-mer set overlap over
+a sampled subset of the reference. Minimizers~\cite{roberts2004} and
+FracMinHash-style uniform sampling both reduce index size and search cost, at
+the price of discarding evidence. In repetitive sequence --- segmental
+duplications, satellite arrays, rDNA --- that price is paid disproportionately:
+near-identical copies offer little to distinguish them, and a sparse sample may
+retain none of the paralog-specific variants (PSVs) that would.
+
+The relationship between sampling density and repeat accuracy is established
+prior work, and we do not claim it as new. Winnowmap~\cite{jain2020} down-weights
+frequent $k$-mers so that minimizer density becomes uniform rather than
+repeat-skewed, reducing mapping error on the human X chromosome and eliminating
+it in the X centromere. Winnowmap2~\cite{jain2022} adds minimal confidently
+alignable substrings to become sensitive to PSVs and tolerant of structural
+variation. minimap2 v2.22~\cite{li2021} explicitly retains \emph{more}
+minimizers than earlier versions, where only low-occurrence ones were kept,
+specifically to address unmapped and misaligned reads in highly repetitive
+regions. The density/ordering/accuracy trade-off is surveyed
+in~\cite{ndiaye2024}. Conversely, sparsification can be beneficial:
+Genome-on-Diet~\cite{alser2025} reduces index density for speed and reports
+improved variation detection. That errors concentrate in satellite and
+centromeric sequence is likewise documented --- mapquik~\cite{ekim2023} reports
+that the overwhelming majority of its unmapped-at-Q60 reads lie there.
+
+What is not established, and what this paper addresses, is narrower:
+
+\begin{enumerate}
+\item \textbf{Whether scoring-side interventions can substitute for density} in
+  a mapper that scores by $k$-mer set overlap rather than by chaining. The
+  obvious analogue of weighted minimizer sampling is to blacklist, weight, or
+  tie-break on $k$-mer rarity. We implemented all three and measured all three
+  against truth. All three fail, monotonically, and for a common mechanistic
+  reason (\S\ref{sec:scoring}).
+\item \textbf{Whether density must be paid for genome-wide.} It need not be. We
+  describe a two-pass scheme that selects regions from the mapper's own
+  uncertainty, densifies only those, and re-maps only ambiguous reads
+  (\S\ref{sec:selective}). To our knowledge this specific combination ---
+  confidence-derived regions, a dense secondary index restricted to them, and
+  selective re-mapping --- has not been published as a method. Adjacent work
+  exists: minimap2's two-pass mode discovers splice junctions rather than
+  regions, and partitioned reference indexes~\cite{gamaarachchi2019} address
+  memory rather than density.
+\item \textbf{A recurring evaluation trap.} Three separate interventions raised
+  reported confidence while lowering accuracy. Tuning any of them on confidence
+  would have looked like a success (\S\ref{sec:trap}).
+\end{enumerate}
+
+We additionally report a sensitivity result with practical consequences for
+simulation-based evaluation: near the threshold, the mean per-read error rate is
+close to uninformative, and realistic spread accounts for essentially the whole
+distance between a uniform-error simulation and real data (\S\ref{sec:errors}).
+Error-rate heterogeneity is already recognised as a realism dimension by
+context-aware simulators~\cite{wick2019,hu2026}; our contribution is the
+quantified cliff and its closed-form envelope, not the observation that
+heterogeneity matters.
+
+\paragraph{Instrument.} All measurements use \texttt{shmap-rs}, a Rust
+implementation of the seed-heuristic sketch mapper of
+Ivanov~\cite{shmaprepo}. The mapping algorithm is not ours and is not claimed
+here; it is cited as software. \texttt{shmap-rs} preserves it exactly ---
+output is byte-identical to the reference C++ implementation across thread
+counts --- and adds parallelism and a read-sized bucket accumulator. We use it
+because it exposes the sampling rate, the scoring rule, and per-read diagnostics
+as independent knobs, which is what the ablations require.
+
+\section{Methods}
+
+\subsection{Mapper and algorithm}
+
+The mapper sketches the reference with FracMinHash at rate $r$ and $k$-mer
+length $k$, indexes sketch $k$-mers by hash, and for each query read builds
+buckets over reference intervals, prunes them with an admissible seed
+heuristic, and refines survivors by sliding-window containment or Jaccard over
+$k$-mer sets. Full details are in the upstream repository and its committed
+draft manuscript~\cite{shmaprepo,shmapdraft}; we do not reproduce them.
+
+Unless stated otherwise: $k=25$, $r=0.01$, threshold $t=0.4$,
+$\texttt{min\_diff}=0.075$, $\texttt{max\_overlap}=0.3$. These are the values the
+benchmark suite passes explicitly to both implementations.
+\todofix{The upstream draft's settings section states $r=0.05$, $t=0.5$,
+$o=0.7$, $d=0.15$. The discrepancy is unresolved (QUESTIONS.md P1). Because the
+central result concerns the sampling rate, this must be settled before
+submission; \S\ref{sec:density} therefore reports the full sweep rather than a
+single operating point, so the conclusion does not depend on which value is
+authoritative.}
+
+\subsection{Selective sketch density}
+\label{sec:method-selective}
+
+Given a reference $G$, reads $Q$, a base rate $r_0$ and a dense rate $r_1$:
+
+\begin{enumerate}
+\item \textbf{Pass 1.} Map $Q$ against $G$ at $r_0$.
+\item \textbf{Region derivation.} Collect the reported reference interval of
+  every read placed at $\mathrm{mapq} < 60$. Pad each by $30$\,kb and merge
+  overlaps. Call the result $R$. Nothing in this step reads an annotation or
+  ground truth, so it runs unchanged on real reads.
+\item \textbf{Dense index.} Extract $R$ from $G$ as coordinate-named records and
+  index at $r_1$.
+\item \textbf{Read selection.} Take the reads pass 1 left ambiguous
+  ($\mathrm{mapq} < 60$).
+\item \textbf{Pass 2.} Map only those reads against the dense index.
+\item \textbf{Merge.} Translate pass-2 coordinates back to genome space and
+  substitute into the pass-1 output.
+\end{enumerate}
+
+The acceptance rule in step 6 is a design decision, not a detail, and the
+obvious choice is wrong (\S\ref{sec:acceptance}).
+
+The procedure is implemented as an external driver around the stock binary
+(\texttt{profiling/selective\_density.py}), so the result is established before
+anything is built into the mapper. An in-mapper implementation would hold both
+indexes simultaneously; we estimate its peak from the two passes' measured
+peaks rather than measuring it (\S\ref{sec:selective}).
+
+\subsection{Evaluation}
+
+Accuracy is measured on B02: $125\,000$ simulated reads of ${\sim}24$\,kb drawn
+from T2T-CHM13 (\texttt{hs1.fa}), carrying their true positions in the read
+header. Measured error is $0.498\%$ substitutions with length delta $+0.004\%$
+--- effectively no indels. % src: RESULTS.md 9
+Scoring is one primary record per read, correct if the reported interval
+overlaps truth under the paftools/mapquik criterion.
+
+On real reads (B01, $149\,438$ HG002 HiFi reads) no truth exists, so we report
+\emph{concordance} with Winnowmap2, not accuracy. Winnowmap2 is run in PAF mode
+without base-level alignment; these numbers are therefore not a reproduction of
+its published alignment-based claims.
+
+Error-tolerance sweeps use $20\,000$ reads of $24$\,kb per profile
+(\texttt{simulate/sweep\_error\_rates.py}), scored against known truth.
+
+\todoexp{Three gaps must be closed before submission. (a) \textbf{Cross-individual
+truth}: B02 is simulated from the reference it is mapped against, so it contains
+no structural variation, heterozygosity, or cross-individual divergence.
+Simulate from HG002 and lift truth to CHM13. (b) \textbf{minimap2 baseline}: the
+external corpus currently joins Winnowmap2 and mapquik only. (c) \textbf{Replication
+on published mappers}: the density-versus-scoring comparison should be repeated
+by sweeping minimizer window size on minimap2 and Winnowmap2, so the central
+claim does not rest on a single unpublished-algorithm instrument. The harness
+already supports this --- \texttt{[external.*]} blocks are command-templated and
+\texttt{selective\_density.py} is mapper-agnostic --- but the runs have not been
+made. No number is reported for them here.}
+
+\section{Results}
+
+\subsection{Placement errors are one phenomenon, and the mapper knows it}
+\label{sec:localization}
+
+On B02, Winnowmap2 places $99.65\%$ of reads correctly and \texttt{shmap-rs}
+under Containment places $99.21\%$. % src: RESULTS.md 8, headroom
+The errors are not spread across the genome:
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+reads truly originating in satellite/rDNA & $6.3\%$ \\
+share of placement errors located there & $81.0\%$ \\
+error rate inside satellite regions & $10.41\%$ \\
+error rate outside them & $0.165\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+% src: RESULTS.md 8, "The errors are one phenomenon"
+
+A $63\times$ difference; outside repeats, $99.84\%$ of reads are placed
+correctly. Every wrong placement carries $\mathrm{mapq}=0$, while correct
+placements in unique sequence are $97.8\%$ $\mathrm{mapq}=60$. The sketch scores
+of right and wrong placements are indistinguishable ($0.879$ vs $0.883$), which
+is what near-identical copies look like to a set-overlap score. The mapper is
+not confidently wrong; it reports an arbitrary choice among equals and labels
+it arbitrary.
+
+\paragraph{Headroom is bounded.} Of the $1\,016$ reads placed wrongly,
+Winnowmap2 is right \emph{and} confident ($\mathrm{mapq}\geq10$) on $411$;
+it is also wrong on $360$; and it is right but unconfident on $245$ --- it
+guessed and was lucky. The realistic ceiling is therefore ${\sim}411$ reads
+($0.33$\,pp), of which $234$ are placed by Winnowmap2 at $\mathrm{mapq}=60$,
+evidence that a discriminating signal genuinely exists for at least that many.
+% src: RESULTS.md 8, headroom decomposition
+This decomposition matters for how any accuracy gap in repeats should be
+reported: most of the raw gap is not recoverable by a better mapper.
+
+\subsection{Three scoring-side interventions fail monotonically}
+\label{sec:scoring}
+
+\paragraph{Frequency blacklisting (\texttt{-M}).} The direct analogue of
+weighted minimizer sampling: drop $k$-mers occurring more than $M$ times.
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+$M$ & mapped & correct & \% of $125\,000$ & $\mathrm{mapq}\,60$ \\
+\midrule
+none    & $125\,000$ & $123\,984$ & $99.187$ & $117\,532$ \\
+$10\,000$ & $124\,896$ & $123\,369$ & $98.695$ & $120\,847$ \\
+$2\,000$  & $121\,017$ & $120\,003$ & $96.002$ & $119\,224$ \\
+$500$     & $118\,553$ & $117\,997$ & $94.398$ & $117\,462$ \\
+$100$     & $117\,401$ & $117\,206$ & $93.765$ & $116\,830$ \\
+$20$      & $116\,586$ & $116\,419$ & $93.135$ & $116\,390$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+% src: RESULTS.md 8, "Rejected: blacklisting frequent k-mers"
+
+Deleting is not down-weighting. Inside a satellite array nearly every $k$-mer is
+frequent, so removing them leaves too little evidence to place a read at all.
+Note also that $\mathrm{mapq}\,60$ \emph{rises} to $120\,847$ at $M=10\,000$
+while correctness falls: removing repetitive $k$-mers removes the evidence of
+ambiguity without resolving it.
+
+\paragraph{Rarity-weighted scoring.} Keep every $k$-mer but score a bucket by
+$\sum 1/\mathrm{hits}^{\alpha}$, so rare PSV-bearing $k$-mers pick the copy while
+bulk signal still finds the array.
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+$\alpha$ & mapped & correct & \% of $125\,000$ & satellite correct \\
+\midrule
+$0$    & $125\,000$ & $123\,984$ & $99.187$ & $7\,083$ \\
+$0.10$ & $125\,000$ & $123\,996$ & $99.197$ & $7\,078$ \\
+$0.25$ & $124\,995$ & $123\,936$ & $99.149$ & $7\,042$ \\
+$0.50$ & $121\,024$ & $120\,595$ & $96.476$ & $4\,958$ \\
+$0.75$ & $118\,483$ & $118\,298$ & $94.638$ & $3\,670$ \\
+$1.00$ & $117\,691$ & $117\,553$ & $94.042$ & $3\,228$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+% src: RESULTS.md 8, "Also rejected: rarity-weighted scoring"
+
+$\alpha=0.10$ gains $12$ reads out of $125\,000$, and not in the satellite
+regions it was meant to fix. Above that, satellite reads placed correctly fall
+from $7\,083$ to $3\,228$. Weighting normalises by the read's total weight, so
+at large $\alpha$ a handful of rare $k$-mers dominates the denominator; if those
+fail to match, the score collapses below $t$ and the read goes unmapped rather
+than misplaced. Accuracy \emph{among reads still mapped} rises to $96.9\%$,
+which looks like success and is not: only the absolute count of correctly placed
+reads is honest, and it falls.
+
+\paragraph{Rarity tie-breaking.} The refinement the previous failure suggests:
+leave thresholding alone, use rarity only to choose between buckets already
+within noise of each other. This cannot lose mapping rate by construction, and
+does not --- mapped stays at exactly $125\,000$ across the sweep.
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+band & correct of $125\,000$ & satellite correct \\
+\midrule
+$0$     & $123\,984$ & $7\,083$ \\
+$0.002$ & $123\,969$ & $7\,062$ \\
+$0.005$ & $123\,948$ & $7\,050$ \\
+$0.01$  & $123\,917$ & $7\,034$ \\
+$0.05$  & $123\,801$ & $6\,983$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+% src: RESULTS.md 8, "Also rejected: rarity tie-breaking"
+
+Monotonically worse. Rare-$k$-mer support is \emph{anti}-correlated with the
+correct repeat copy. Sweeping the exponent separately rules out miscalibration:
+every exponent from $0.05$ to $2.0$ places fewer satellite reads correctly than
+no tie-breaking at all.
+
+\paragraph{Common mechanism.} At $r=0.01$, FracMinHash keeps $1\%$ of $k$-mers
+uniformly at random. PSVs are a small minority of positions inside a repeat
+array, so a $1\%$ sample leaves most reads with none. There is no discriminating
+signal in the sketch for any scoring rule to exploit. The limit is information,
+not arithmetic. This also explains why the first two interventions changed the
+score used for \emph{thresholding} when the problem is only ever
+\emph{choosing between} candidates: finding the array works fine at
+$\alpha=0$.
+
+We stress the scope of this negative. It concerns three scoring-side
+interventions in a set-overlap mapper at a fixed sparse rate. It does not
+contradict Winnowmap~\cite{jain2020}, which changes \emph{which} $k$-mers are
+sampled and thereby restores uniform density --- a sampling-side change, not a
+scoring-side one, and one that demonstrably improves repeat accuracy.
+
+\subsection{Density recovers what scoring could not}
+\label{sec:density}
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+$r$ & wall ($16$ threads) & correct of $125\,000$ & satellite correct & satellite rate \\
+\midrule
+$0.01$ & $7.6$\,s  & $123\,984$ ($99.187\%$) & $7\,083$ & $89.59\%$ \\
+$0.02$ & $13.3$\,s & $124\,290$ ($99.432\%$) & $7\,284$ & $92.13\%$ \\
+$0.05$ & $34.4$\,s & $124\,478$ ($99.582\%$) & $7\,415$ & $93.79\%$ \\
+$0.10$ & $68.6$\,s & $124\,532$ ($99.626\%$) & $7\,458$ & $94.33\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+% src: RESULTS.md 8, "What actually works: sketch density"
+
+Winnowmap2 scores $99.65\%$ on this data in $1\,008$\,s; at $r=0.10$ the mapper
+reaches $99.626\%$ in $68.6$\,s --- within $30$ reads of it, roughly $15\times$
+faster. Satellite error falls from $10.41\%$ to $5.67\%$. And $68.6$\,s is still
+faster than the reference C++ implementation at $r=0.01$ ($88.4$\,s), which
+reaches only $99.19\%$: the accuracy gap to the reference implementation is a
+parameter choice, not a speed trade-off.
+
+\paragraph{On real reads the direction holds but the magnitude does not.}
+B01, $149\,438$ real HiFi reads, $32$ threads, scored as concordance:
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+$r$ & mapped & wall & peak RSS & concordance \\
+\midrule
+$0.01$ & $149\,194$ & $6.4$\,s  & $2.37$\,GB  & $0.9633$ \\
+$0.10$ & $149\,238$ & $42.4$\,s & $17.00$\,GB & $0.9690$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+% src: RESULTS.md 8, "Verified on real reads"
+
+Two things must be said plainly. First, this does not ``close the gap'' on real
+data the way it does on simulated data: concordance moves $0.9633 \to 0.9690$,
+leaving ${\sim}3\%$ of Winnowmap2's placements unreproduced. Part of that residue
+is unreachable --- on B02, where both can be scored against truth, $7.6\%$ of
+disagreements were Winnowmap2 being wrong --- and real reads add cross-individual
+variation neither mapper can resolve from the reference alone. Second, it costs
+the memory advantage: $2.37 \to 17.00$\,GB, against the C++'s $18.85$\,GB. At
+$r=0.10$ this is no longer the low-memory option. That trade is defensible for a
+one-off high-accuracy pass and not as a default.
+
+\subsection{Selective density: most of the gain in a small fraction of the genome}
+\label{sec:selective}
+
+Region derivation from pass-1 confidence yields $181$--$241$\,Mbp on B02 --- the
+satellite fraction, without an annotation. Only $4.8$--$6.6\%$ of reads are
+re-mapped.
+
+\begin{center}
+\begin{tabular}{llrrr}
+\toprule
+metric & & $r=0.01$ & selective & $r=0.10$ global \\
+\midrule
+Containment & correct of $125\,000$ & $123\,984$ & $\mathbf{124\,414}$ & $124\,532$ \\
+            & wall                  & $5.9$\,s   & $\mathbf{20.4}$\,s  & $42.3$\,s \\
+            & peak RSS              & $2.32$\,GB & $\mathbf{2.32}$\,GB & $16.97$\,GB \\
+Jaccard     & correct of $125\,000$ & $123\,724$ & $\mathbf{124\,226}$ & $124\,282$ \\
+            & wall                  & $5.9$\,s   & $\mathbf{20.5}$\,s  & $48.4$\,s \\
+            & peak RSS              & $2.38$\,GB & $\mathbf{2.38}$\,GB & $16.94$\,GB \\
+bucket\_SH  & correct of $125\,000$ & $123\,419$ & $\mathbf{124\,225}$ & $124\,314$ \\
+            & wall                  & $6.4$\,s   & $\mathbf{19.2}$\,s  & $40.0$\,s \\
+            & peak RSS              & $2.34$\,GB & $\mathbf{2.34}$\,GB & $16.99$\,GB \\
+\bottomrule
+\end{tabular}
+\end{center}
+% src: RESULTS.md 8, "Selective density". B02, 32 threads, host a2,
+% binary 1.3.1 at 988c678 -- NOT the current release. Re-measure before submission.
+
+So $78\%$ of the gain for Containment and $90\%$ for Jaccard and bucket\_SH, at
+$3.0$--$3.5\times$ wall instead of $6.3$--$8.2\times$, with no measured memory
+cost in this form. Selective wall includes both passes plus region derivation;
+peak RSS is the larger of the two, which run sequentially. An in-mapper
+implementation holding both indexes at once would peak near their sum
+(${\sim}4.2$\,GB), still $4.0\times$ below global density --- an estimate, not a
+measurement. The dense index covers $209$/$181$/$241$\,Mbp for the three metrics.
+All three metrics converge to ${\sim}99.4$--$99.5\%$: the dense pass does the
+discriminating that metric choice otherwise decides.
+
+\paragraph{The regions do not come from a repetitive-$k$-mer set.} That was the
+obvious source and it fails: at $k=15$, requiring $30\%$ of a kilobase's
+positions to be repetitive marks $17\%$ of chr1, and $50\%$ once padded and
+merged. Such sets exist to \emph{down-weight} minimizers, not to delimit regions.
+The mapper's own uncertainty is both cheaper and better targeted.
+
+\paragraph{The ceiling is the region set, not the method.} Of the $582$ reads
+global density rescues, the confidence gate selects all $582$, but only $528$
+have their true position inside the derived regions. A read whose truth lies
+outside cannot be recovered by a pass that never indexes it.
+
+\subsection{The acceptance rule is the whole design}
+\label{sec:acceptance}
+
+Substituting the dense answer only when it reaches $\mathrm{mapq}=60$ rescues
+\emph{nothing}: on Containment it swaps $903$ records, moves $890$ of them,
+changes the correct count by exactly zero, and promotes $59$ still-wrong
+placements to $\mathrm{mapq}=60$. Substituting whenever the dense pass produced
+a mapping at all yields $+430$ ($459$ reads rescued against $51$ broken).
+% src: RESULTS.md 8, acceptance rule
+
+Inside an array the dense pass is \emph{right} far more often than it is
+\emph{certain}, because the competing copies are still there to be uncertain
+about. Demanding certainty discards exactly the reads the pass exists to fix.
+
+\subsection{Confidence and accuracy decouple}
+\label{sec:trap}
+
+The same trap appears three independent times in this study:
+
+\begin{itemize}
+\item $M=10\,000$: $\mathrm{mapq}\,60$ count rises to $120\,847$ while correct
+  placements fall from $123\,984$ to $123\,369$.
+\item Rarity weighting: accuracy among mapped reads rises to $96.9\%$ while the
+  absolute correct count falls.
+\item The $\mathrm{mapq}=60$ acceptance gate: zero net accuracy change, $59$
+  wrong placements promoted to high confidence.
+\end{itemize}
+
+In repeats, interventions that remove evidence of ambiguity raise confidence
+without resolving ambiguity. Any tuning loop that optimises a confidence
+statistic rather than truth will select these. We report this because it is a
+property of the evaluation, not of one implementation, and because all three
+would have looked like wins under confidence-based tuning.
+
+\subsection{Near the threshold, the error distribution matters more than its mean}
+\label{sec:errors}
+
+\paragraph{Indels are not worse than substitutions.} The expectation was that
+they would be, since the scoring window assumes read and reference interval are
+of comparable length. They are consistently slightly \emph{better}: $98.97\%$
+against $98.85\%$ correct at $1\%$, $98.66\%$ against $98.32\%$ at $2\%$;
+insertion-only, deletion-only and mixed land within $0.1\%$ of each other.
+% src: RESULTS.md 9
+The reason is that set overlap carries no positional information: an indel and a
+substitution each destroy about $k$ $k$-mers, so they cost the same, and a
+deletion destroys $k-1$, which is the small edge. Anything that degrades $k$-mer
+survival at a given rate costs the same, whatever its biological form --- the
+opposite of what chain-based mappers experience.
+
+\paragraph{The cliff is a threshold crossing, and it is predictable.} Between
+$2\%$ and $5\%$ substitutions the mapper does not degrade, it stops: $19\,996$
+reads mapped becomes $43$. A read's containment is approximately its surviving
+$k$-mer fraction, $(1-e)^k$, and a bucket must clear $t$:
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+error & $k=25$ & $k=15$ & $k=11$ \\
+\midrule
+$0.5\%$ & $88.2\%$ & $92.8\%$ & $94.6\%$ \\
+$1\%$   & $77.8\%$ & $86.0\%$ & $89.5\%$ \\
+$2\%$   & $60.3\%$ & $73.9\%$ & $80.1\%$ \\
+$3\%$   & $46.7\%$ & $63.3\%$ & $71.5\%$ \\
+$5\%$   & $27.7\%$ & $46.3\%$ & $56.9\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+% src: RESULTS.md 9, survival table
+
+At $k=25$, $5\%$ error leaves $27.7\%$, below $t=0.4$, so nothing clears
+threshold. Confirmed independently: the measured $25$-mer survival on B02 is
+$88.28\%$ against $88.27\%$ predicted at its measured $0.498\%$ error, agreement
+to $0.01$\,pp. The table above rounds the rate to $0.5\%$, whose prediction is
+$88.2\%$; comparing against that rounded value would suggest a discrepancy that
+is not there.
+% src: RESULTS.md 9, corrected prediction; (1-0.00498)^25 = 88.2664%
+The operating envelope is therefore
+\[
+  (1-e)^k > t,
+\]
+and the two ways to widen it are lowering $k$ or lowering $t$. At $5\%$ error,
+$k=15$ leaves $46.3\%$, back above threshold --- a derived setting rather than a
+guess.
+
+One qualification, measured rather than assumed: the survival above is computed
+on exact $k$-mer strings, whereas the mapper matches on canonical hash. For odd
+$k$ a complement-pair substitution at a window's centre leaves the hash
+unchanged, so hash survival exceeds sequence survival by $0.15$\,pp at $k=25$,
+$e=0.5\%$, rising to $0.64$\,pp at $e=5\%$. The envelope is thus a slight
+underestimate at odd $k$, by well under a point.
+% src: profiling/centre_collision_probe.rs, census and survival
+
+\paragraph{A uniform error model is not merely imprecise.} Three profiles share
+the same mean error rate ($3\%$ substitutions, $2\%$ indels) and differ only in
+how it is distributed across reads:
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+profile & mapped of $20\,000$ \\
+\midrule
+every read at exactly $5\%$ & $0.11\%$ \\
+spread $0.5$, homopolymer clustering & $15.84\%$ \\
+spread $0.8$, homopolymer clustering & $32.02\%$ \\
+real ONT (B05), for reference & $42.95\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+% src: RESULTS.md 9, "Why a uniform error model is not just imprecise but wrong"
+
+A factor of ${\sim}300$ between the first and third rows, from a change that
+leaves the mean untouched. Because mapping thresholds each read's \emph{own}
+rate, the mean is close to uninformative near the cliff and the population that
+maps is the low-error tail. Realistic spread accounts for essentially the whole
+distance to the real-data figure. A uniform-model result quoted as a property of
+the mapper is a property of the simulator.
+
+Precision holds while recall falls: of the ONT-like reads that do map, $97.8\%$
+and $98.5\%$ are placed correctly. The mapper degrades by declining to map reads
+it cannot resolve, not by misplacing them --- consistent with
+\S\ref{sec:localization}, where every satellite misplacement already carries
+$\mathrm{mapq}=0$.
+
+\section{Discussion}
+
+\paragraph{What is and is not new.} That denser sampling improves mapping in
+repeats is established~\cite{li2021,jain2020,ndiaye2024}, and that errors
+concentrate in satellite sequence is documented~\cite{ekim2023}. We claim
+neither. The contributions are: (i) a quantified demonstration that three
+scoring-side interventions cannot substitute for density in a set-overlap
+mapper, with a mechanistic explanation; (ii) selective sketch density, which
+recovers most of the gain at a fraction of the cost using only first-pass
+confidence to select regions; (iii) the acceptance-rule result, which is
+counter-intuitive and decisive; (iv) the confidence/accuracy decoupling,
+observed three independent times; and (v) the closed-form sensitivity envelope
+and the quantified failure of uniform-error simulation near the threshold.
+
+\paragraph{Relation to weighted sampling.} Winnowmap's weighted minimizers and
+our dense re-indexing are complementary, not competing: one changes which
+$k$-mers are sampled to make density uniform, the other changes how many are
+sampled where it matters. A natural extension is to apply selective density to
+a weighted-sampling mapper, which would test whether the two gains compose.
+\todofix{Not measured; do not claim composition.}
+
+\paragraph{Limitations.} Stated plainly, because every figure above is bounded
+by at least one of them.
+
+\begin{itemize}
+\item \textbf{One simulated dataset carries all accuracy claims.} B02 is
+  simulated from the reference it is mapped against, with $0.498\%$
+  substitutions and no indels: no structural variation, no heterozygosity, no
+  cross-individual divergence, no platform-specific error structure. Accuracy on
+  real reads is not measured anywhere, because no truth exists for real reads;
+  concordance is agreement with another mapper's estimate.
+\item \textbf{Statistical power.} The subject is measured once per
+  configuration; the reference gets median-of-three. No confidence intervals are
+  computed. Measured per-row variance on the host reaches $\pm10\%$: two runs of
+  behaviourally identical code differed by $+11.6\%$ on one thread count while
+  aggregates stayed within $\pm2.8\%$. Differences below ${\sim}10\%$ on a single
+  row should be treated as unmeasured.
+\item \textbf{The selective-density numbers are from an older build}
+  (\texttt{1.3.1} at \texttt{988c678}), not the current release, and are produced
+  by an external driver rather than an in-mapper feature. The in-mapper memory
+  figure is an estimate from two sequential passes.
+\item \textbf{Scope.} One host, one reference (T2T-CHM13), one species; read
+  lengths ${\sim}12.8$\,kb and $23$--$24$\,kb; warm cache throughout, so
+  cold-start I/O is never measured.
+\item \textbf{External comparisons are not reproductions.} Winnowmap2 runs in
+  PAF mode without base-level alignment; its published accuracy claims concern
+  alignments. Neither external mapper was tuned for these datasets.
+\item \textbf{The parameter-set discrepancy (P1) is unresolved}, and the central
+  result concerns the sampling rate. The sweep is reported in full so the
+  conclusion does not depend on which operating point is authoritative, but the
+  question must be settled.
+\end{itemize}
+
+\paragraph{Practical recommendation.} Selective density is a cheap, annotation-free
+way to buy most of the accuracy of a dense pass. It should not be adopted on the
+strength of one simulated dataset: the cross-individual-truth experiment and
+replication on published mappers are prerequisites, not optional extras.
+
+\section{Availability}
+
+Implementation, benchmark suite, and the driver for the selective-density
+experiment: \url{https://github.com/d0bromir/shmap-rs} (MPL-2.0). The upstream
+mapping algorithm: \url{https://github.com/pesho-ivanov/shmap} (MPL-2.0), cited
+at a pinned commit together with its committed draft manuscript.
+\todofix{Pin the exact commit and the archive DOI at submission.}
+
+\begin{thebibliography}{99}
+
+\bibitem{shmaprepo}
+P.~Ivanov. \emph{shmap: long-read sketch-based read mapper based on an admissible
+seed heuristic}. Software, MPL-2.0.
+\url{https://github.com/pesho-ivanov/shmap}.
+\todofix{pin commit; the repository records \texttt{63f1103} as the revision
+this port was made from --- confirm it is the intended citation target.}
+
+\bibitem{shmapdraft}
+P.~Ivanov et~al. \emph{map-shmap: practical long-read mapping with seed heuristic
+on sketches}. Draft manuscript committed to the repository above,
+\texttt{shmap-draft.pdf}; never submitted to a journal. Cited as a repository
+artifact at a pinned commit, not as a published paper.
+\todofix{verify the file is still present and pin its commit before submission.}
+
+\bibitem{jain2020}
+C.~Jain, A.~Rhie, H.~Zhang, C.~Chu, B.~P. Walenz, S.~Koren, A.~M. Phillippy.
+Weighted minimizer sampling improves long read mapping.
+\emph{Bioinformatics} 36(Suppl\_1):i111--i118, 2020.
+\todofix{verify DOI: search returned both 10.1093/bioinformatics/btaa435 and
+btaa458; volume/pages are consistent, the DOI is not yet settled.}
+
+\bibitem{jain2022}
+C.~Jain, A.~Rhie, N.~F. Hansen, S.~Koren, A.~M. Phillippy.
+Long-read mapping to repetitive reference sequences using Winnowmap2.
+\emph{Nature Methods} 19:705--710, 2022. doi:10.1038/s41592-022-01457-8.
+
+\bibitem{li2021}
+H.~Li. New strategies to improve minimap2 alignment accuracy.
+\emph{Bioinformatics} 37(23):4572, 2021.
+\todofix{verify pages/DOI.}
+
+\bibitem{ndiaye2024}
+M.~Ndiaye et~al. When less is more: sketching with minimizers in genomics.
+\emph{Genome Biology} 25:270, 2024. doi:10.1186/s13059-024-03414-4.
+\todofix{verify author list.}
+
+\bibitem{alser2025}
+M.~Alser et~al. Taming large-scale genomic analyses via sparsified genomics.
+\emph{Nature Communications}, 2025. doi:10.1038/s41467-024-55762-1.
+\todofix{verify year/volume; the DOI resolves to a 2024/2025 article.}
+
+\bibitem{ekim2023}
+B.~Ekim et~al. Fast and accurate mapping of long reads with k-min-mers
+(mapquik). 2023. \todofix{venue and DOI not established by the literature check;
+PMC10538364 was returned. Verify before submission.}
+
+\bibitem{roberts2004}
+M.~Roberts, W.~Hayes, B.~R. Hunt, S.~M. Mount, J.~A. Yorke.
+Reducing storage requirements for biological sequence comparison.
+\emph{Bioinformatics} 20(18):3363--3369, 2004.
+\todofix{standard reference; verify details.}
+
+\bibitem{gamaarachchi2019}
+H.~Gamaarachchi et~al. Featherweight long read alignment using partitioned
+reference indexes. \emph{Scientific Reports}, 2019.
+\todofix{verify volume/DOI.}
+
+\bibitem{wick2019}
+R.~R. Wick. Badread: simulation of error-prone long reads.
+\emph{Journal of Open Source Software} 4:1316, 2019. doi:10.21105/joss.01316.
+
+\bibitem{hu2026}
+J.~Hu, D.~Fang, X.~Jin, C.~Yang. Context-aware simulation enables systematic
+optimization of long-read mapping parameters. \emph{GigaScience}, giag079, 2026.
+doi:10.1093/gigascience/giag079. Preprint: bioRxiv 2025.12.04.692264.
+
+\bibitem{sahlin2023}
+K.~Sahlin. A survey of mapping algorithms in the long-reads era.
+\emph{Genome Biology}, 2023. doi:10.1186/s13059-023-02972-3.
+\todofix{verify volume/article number.}
+
+\end{thebibliography}
+
+\end{document}

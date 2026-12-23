@@ -28,6 +28,10 @@ tempfile = "3.27.0"
 name = "repeat_factored_probe"
 path = "profiling/repeat_factored_probe.rs"
 
+[[example]]
+name = "centre_collision_probe"
+path = "profiling/centre_collision_probe.rs"
+
 # The hot loops (`sketch`, `populate_h2pos`, bucket merging) sit behind
 # cross-crate calls into `needletail`/`rustc-hash` and behind generic
 # boundaries the default 16 codegen units keep the optimizer from seeing

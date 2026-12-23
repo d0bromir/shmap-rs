@@ -177,3 +177,119 @@ fn report_relative_speed() {
     println!("  crate / ours     {:.2}x\n", crate_s / ours_s);
     assert!(!ours.is_empty() && n_crate > 0);
 }
+
+/// Does the centre-complement blind spot belong to ntHash, or to our choice of
+/// canonical form?
+///
+/// shmap canonicalises as `fw ^ rc`; the crate canonicalises as `min(fw, rc)`.
+/// For odd k a complement-pair substitution at the centre changes *both* hashes
+/// by the same delta `d`, so XOR cancels it (`(fw^d) ^ (rc^d) == fw^rc`) while
+/// min does not. If that is right the blind spot is a property of the XOR
+/// canonical form, not of ntHash, and the crate is unaffected.
+///
+/// This censuses every single substitution of every window under both forms.
+#[test]
+fn report_centre_complement_collisions_under_both_canonical_forms() {
+    fn complement(b: u8) -> u8 {
+        match b {
+            b'A' => b'T',
+            b'T' => b'A',
+            b'C' => b'G',
+            _ => b'C',
+        }
+    }
+
+    println!("\n  centre-complement collision census (single substitutions, all windows)");
+    println!(
+        "  {:>3} {:>10} {:>12} {:>12} {:>12} {:>14} {:>14} {:>14}",
+        "k", "trials", "xor_same_%", "min_same_%", "sum_same_%", "xor_centrecomp", "min_centrecomp", "sum_centrecomp"
+    );
+
+    for k in [25usize, 24] {
+        let seq = pseudo_random_dna(21, 2_000);
+        let centre = (k - 1) / 2;
+        let has_centre = k % 2 == 1;
+
+        let mut trials = 0u64;
+        let mut xor_same = 0u64;
+        let mut min_same = 0u64;
+        let mut sum_same = 0u64;
+        let mut cc_trials = 0u64;
+        let mut xor_cc_same = 0u64;
+        let mut min_cc_same = 0u64;
+        let mut sum_cc_same = 0u64;
+
+        for i in 0..=seq.len() - k {
+            let base_fw = ntf64(&seq, i, k);
+            let base_rc = ntr64(&seq, i, k);
+            let base_xor = base_fw ^ base_rc;
+            let base_min = base_fw.min(base_rc);
+            let base_sum = base_fw.wrapping_add(base_rc);
+            for j in 0..k {
+                let old = seq[i + j];
+                for nu in *b"ACGT" {
+                    if nu == old {
+                        continue;
+                    }
+                    let mut mutated = seq.clone();
+                    mutated[i + j] = nu;
+                    let fw = ntf64(&mutated, i, k);
+                    let rc = ntr64(&mutated, i, k);
+                    let xs = (fw ^ rc) == base_xor;
+                    let ms = fw.min(rc) == base_min;
+                    let ss = fw.wrapping_add(rc) == base_sum;
+                    trials += 1;
+                    xor_same += xs as u64;
+                    min_same += ms as u64;
+                    sum_same += ss as u64;
+                    if has_centre && j == centre && nu == complement(old) {
+                        cc_trials += 1;
+                        xor_cc_same += xs as u64;
+                        min_cc_same += ms as u64;
+                        sum_cc_same += ss as u64;
+                    }
+                }
+            }
+        }
+
+        let pct = |n: u64, d: u64| if d == 0 { 0.0 } else { 100.0 * n as f64 / d as f64 };
+        println!(
+            "  {:>3} {:>10} {:>12.4} {:>12.4} {:>12.4} {:>13.2}% {:>13.2}% {:>13.2}%",
+            k,
+            trials,
+            pct(xor_same, trials),
+            pct(min_same, trials),
+            pct(sum_same, trials),
+            pct(xor_cc_same, cc_trials),
+            pct(min_cc_same, cc_trials),
+            pct(sum_cc_same, cc_trials)
+        );
+
+        if has_centre {
+            assert!(cc_trials > 0);
+            assert_eq!(
+                xor_cc_same, cc_trials,
+                "k={k}: every centre complement swap must collide under XOR"
+            );
+            assert!(
+                min_cc_same * 100 < cc_trials,
+                "k={k}: min() should not share the XOR blind spot, but {min_cc_same}/{cc_trials} collided"
+            );
+            // sum shifts by 2d rather than cancelling, so it is immune too.
+            assert!(
+                sum_cc_same * 100 < cc_trials,
+                "k={k}: sum() should not share the XOR blind spot, but {sum_cc_same}/{cc_trials} collided"
+            );
+            // 1/(3k): one centre position out of k, one complement base out of 3.
+            let expected = 100.0 / (3.0 * k as f64);
+            assert!(
+                (pct(xor_same, trials) - expected).abs() < 0.01,
+                "k={k}: XOR collision rate should be 1/(3k)={expected:.4}%"
+            );
+        } else {
+            assert_eq!(cc_trials, 0, "even k has no centre position");
+            assert_eq!(xor_same, 0, "k={k}: even k must have no XOR blind spot");
+        }
+    }
+    println!();
+}
