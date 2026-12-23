@@ -54,10 +54,13 @@ previous set's stale tar survived and tripped report.py's provenance guard
 (profile version 1.5.0 vs manifest 2.0.0). The tar was rebuilt from this run's own
 315 profiles, which are stamped 2.0.0 with timestamps inside the run window.
 
-The cross-architecture (aarch64) run halted at 257/360 on galaxy's disk guard;
-galaxy is a production Galaxy server with no reclaimable old result sets, so the
-aarch64 figures are NOT re-measured at the release and its promoted set still
-describes 18d0f83. Claims here are x86_64.
+TODO BEFORE PUBLISHING -- ARM64 MEASUREMENTS. Claims here are x86_64 only. The
+aarch64 run halted at 257/360 on galaxy's disk guard; galaxy is a production
+Galaxy server whose ~/bench-results holds only the in-progress run, so space
+must come from elsewhere before it can finish. Its promoted set still describes
+18d0f83, not the release. Re-measure and promote it, then either add the
+cross-architecture result or keep the x86_64 scope stated explicitly in the text.
+See the matching TODO in paper/manuscript.tex.
 
 Authorship: Panchev, Gueorguiev, Gabrovska, Simeonov, as supplied by the author
 list. Pesho Ivanov has consented to publication of these results on the condition

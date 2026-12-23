@@ -20,6 +20,26 @@
 % TO FILL IN BEFORE SUBMISSION: co-authors and affiliations below, and the
 % final venue of the map-shmap reference, which is a draft at the time of
 % writing (see QUESTIONS.md, "Open with Pesho").
+%
+% TODO BEFORE PUBLISHING -- ARM64 MEASUREMENTS. Every claim here is restricted
+% to the reference architecture (x86_64, host a2). The aarch64 promoted set
+% still describes commit 18d0f83627b5 on fix/bounded-output-pipeline, which is
+% not reachable from main and is not the release, so any cross-machine number
+% would compare two different programs. manuscript.py --check warns about this
+% commit mismatch for as long as it stands.
+%
+% To restore the cross-architecture claims: free disk on galaxy (a production
+% Galaxy server; its ~/bench-results holds only the in-progress run, so space
+% must come from elsewhere), then
+%   python3 benchmarks/scripts/run.py --commit <release> \
+%       --impls shmap-rs,cpp-shmap --repeats 3
+% and promote that set. The 2026-12-22 attempt halted at 257/360 invocations on
+% the runner's 10 GiB free-space guard. Once both sets measure one commit, the
+% removed material can be restored: table_crossarch_speedup.tex, the second
+% machine in the Results preamble, the counter-agreement paragraph
+% (\shmAgreeCells/\shmAgreeTotal), the aarch64 speedup range, the cross-machine
+% profile shift (\shmShiftPP/\shmShiftStage) and the aarch64 thread-scaling
+% clause. The macros for all of them still exist and are still generated.
 
 \documentclass[10pt,a4paper,twocolumn]{article}
 
@@ -96,8 +116,7 @@ is \shmSpeedupXMin--\shmSpeedupXMax$\times$ faster single-threaded, uses
 \shmRssRatioMin--\shmRssRatioMax$\times$ less peak memory and makes that
 footprint a property of the query rather than of the genome, and adds thread
 parallelism the reference lacks, reaching \shmScaleXPeak$\times$ on
-\shmCoresX{} cores. Every claim is measured on two architectures whose runs
-agree on every algorithmic counter.\\[0.2em]
+\shmCoresX{} cores. Every claim here is measured on \shmArchX{} alone.\\[0.2em]
 \textbf{Availability:} original \url{\shmUpstream}; this port
 \url{https://github.com/d0bromir/shmap-rs}, \shmLicense, version~\shmVersion,
 with the suite, result sets and the generator of every figure here.\\[0.2em]
@@ -152,26 +171,17 @@ any drop in mapped or confidently-mapped reads blocks a merge.
 
 \section{Results}
 
-{\small\input{table_crossarch_speedup.tex}}
-
 Commit \texttt{\shmCommit}, rustc \shmRustc, suite \shmSuiteVersion:
 \shmNumBenchmarks{} benchmarks $\times$ \shmNumMetrics{} metrics,
 \shmNumCells{} cells behind every range, at $k=\shmParamK$, $r=\shmParamR$,
-$\theta=\shmParamTheta$, $\delta=\shmParamDelta$, $\phi=\shmParamPhi$. Machines:
-\texttt{\shmHostX} (\shmArchX, \shmTopologyX, \shmCoresX{} cores) and
-\texttt{\shmHostA} (\shmArchA, \shmTopologyA, \shmCoresA{} cores), measured
-\shmMeasuredX{} and \shmMeasuredA.
+$\theta=\shmParamTheta$, $\delta=\shmParamDelta$, $\phi=\shmParamPhi$. Machine:
+\texttt{\shmHostX} (\shmArchX, \shmTopologyX, \shmCoresX{} cores), measured
+\shmMeasuredX.
 
-\textbf{Both machines run the same computation}, which licenses every
-comparison below. The mapper is deterministic, so reads mapped, confident
-calls and buckets seeded, refined and reported must be identical on both for
-one commit. They are, on \shmAgreeCells{} of \shmAgreeTotal{} pairs.
-
-\textbf{Speed.} Table~\ref{tab:xarch:speedup}, both terms of each ratio from
-the same host so host speed cancels:
+\textbf{Speed.} Both terms of each ratio come from the same host, so host speed
+cancels and what remains is a property of the two programs:
 \shmSpeedupXMin--\shmSpeedupXMax$\times$ (median \shmSpeedupXMedian$\times$) on
-\texttt{\shmHostX}, \shmSpeedupAMin--\shmSpeedupAMax$\times$ (median
-\shmSpeedupAMedian$\times$) on \texttt{\shmHostA}. The reference is built
+\texttt{\shmHostX}. The reference is built
 \texttt{-O3 -march=native -flto}, % lint-ok: upstream build flags, not a measurement
 so this is no naive baseline.
 
@@ -199,16 +209,13 @@ keeps a \shmRssRatioCap$\times$ advantage, on cores the reference cannot use.
 of \texttt{query\_mapping} for all \shmNumCells{} cells. Costliest is
 \texttt{\shmTopStage} at \shmTopStageShare\% of CPU: pointer-chasing and
 latency-bound, which is why the profitable changes concerned the data's shape
-rather than the arithmetic's width. The profile barely moves between machines ---
-largest shift \shmShiftPP{} points, in \texttt{\shmShiftStage} (input reading).
+rather than the arithmetic's width.
 
 \textbf{Thread scaling, and where it stops.} On \shmScaleXPeakBench{}
 \texttt{\shmHostX} reaches \shmScaleXPeak$\times$ at \shmScaleXPeakThreads{}
-threads then falls back; \texttt{\shmHostA} climbs monotonically to
-\shmScaleAPeak$\times$ at \shmScaleAPeakThreads. Matrix medians
-\shmScaleXKnee$\times$ against \shmScaleAKnee$\times$ at \shmKneeThreads{}
-threads, \shmScaleXCap$\times$ against \shmScaleACap$\times$ at \shmCapThreads.
-The topologies above explain it, not the instruction set: the ceiling is
+threads then falls back. Matrix medians are \shmScaleXKnee$\times$ at
+\shmKneeThreads{} threads and \shmScaleXCap$\times$ at \shmCapThreads.
+The topology above explains it, not the instruction set: the ceiling is
 memory-bandwidth contention on the shared index, appearing as soon as a run
 spans more than one socket; \texttt{numactl} to one node recovers most of it.
 
