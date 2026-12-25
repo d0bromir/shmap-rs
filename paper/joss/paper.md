@@ -56,13 +56,14 @@ raw-profiles.tar.gz, and promote.py copies only summary artifacts, so a previous
 set's stale tar can survive and trip report.py's provenance guard. Rebuild the tar
 from the run's own profiles before promoting; do not bypass the guard.
 
-TODO BEFORE PUBLISHING -- ARM64 MEASUREMENTS. Claims here are x86_64 only. The
-aarch64 run halted at 257/360 on galaxy's disk guard; galaxy is a production
-Galaxy server whose ~/bench-results holds only the in-progress run, so space
-must come from elsewhere before it can finish. Its promoted set still describes
-18d0f83, not the release. Re-measure and promote it, then either add the
-cross-architecture result or keep the x86_64 scope stated explicitly in the text.
-See the matching TODO in paper/manuscript.tex.
+ARM64 MEASURED 2026-12-25. Both promoted sets now measure commit 2cf9577, 360
+invocations each, repeats 3/3 median, so the commit-mismatch warning is gone.
+Figures quoted here remain the reference machine's (x86_64), which is the
+architecture the text names. The aarch64 set gives 2.13-3.33x single-threaded and
+a best thread scaling of 24.7x at 64 threads, but peaks higher in RSS at the sweep
+cap (9.77 GB against the reference machine's 7.64 GB), so the memory advantage is
+narrower there. If a cross-architecture claim is added to the text, state that
+asymmetry rather than quoting the x86_64 memory figure for both.
 
 Authorship: Panchev, Gueorguiev, Gabrovska, Simeonov, as supplied by the author
 list. Pesho Ivanov has consented to publication of these results on the condition

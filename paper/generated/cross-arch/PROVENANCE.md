@@ -7,9 +7,9 @@ the code does not perform.
 | | |
 |---|---|
 | `x86_64` | x86_64/current on a2 @ 2cf9577 (2026-12-23) |
-| `aarch64` | aarch64/current on galaxy @ 18d0f83627b5 (2026-09-12) |
+| `aarch64` | aarch64/current on galaxy @ 2cf9577 (2026-12-25) |
 | reference | `x86_64` — every delta in the document is against it |
-| input digest | `sha256:1690d19210ea6c1f` |
+| input digest | `sha256:610f1de62289b4bc` |
 
 Regenerate with `python3 benchmarks/scripts/crossarch.py`; verify with `--check`, which
 fails if any artifact would change. Each artifact is emitted twice: a `.tex` fragment to
