@@ -1622,9 +1622,9 @@ count while their aggregates stayed within ±2.8%. **Treat any single-row differ
 unmeasured.** A reader who needs intervals should raise `repeats` in `[run]` and re-run; the
 machinery already reduces by median.
 
-### Accuracy rests on one simulated dataset
+### Accuracy rests on simulated data — now two datasets, not one
 
-Every accuracy figure — §7's ground truth, §8's headroom analysis, §9's error sweep — comes from
+Every accuracy figure in §7's ground truth, §8's headroom analysis and §9's error sweep comes from
 B02 or from reads generated the same way. That dataset is simulated **from the reference it is then
 mapped against**, with 0.498% substitutions and no indels. It therefore contains:
 
@@ -1634,8 +1634,16 @@ mapped against**, with 0.498% substitutions and no indels. It therefore contains
 - no platform-specific error structure — errors are independent and uniform along the read, which
   §9 shows is the assumption that most distorted the ONT conclusion.
 
-**Accuracy on real reads is not measured anywhere in this file, because no ground truth exists for
-real reads.** §8's concordance figures are agreement with another mapper's estimate. Where shmap-rs
+**The first of those three is now measured away.** The cross-individual experiment
+([`benchmarks/results/cross-individual-2026-12-26/`](benchmarks/results/cross-individual-2026-12-26/PROVENANCE.md),
+[`docs/FINDINGS.md`](docs/FINDINGS.md) §4) simulates from the HG002 Q100 haplotypes and lifts truth to
+CHM13. shmap loses only 0.038 pp against B02, while Winnowmap2 loses 0.385 pp — so the circularity was
+inflating the *competitor's* apparent advantage more than ours. 13.54% of those reads have no 1:1
+counterpart and are unplaceable by any mapper; they are reported, not counted as failures. The
+selective-density figures in §8 remain B02-only and have not been re-measured on lifted truth.
+
+**Accuracy on real reads is still not measured anywhere in this file, because no ground truth exists
+for real reads.** §8's concordance figures are agreement with another mapper's estimate. Where shmap-rs
 and Winnowmap2 disagree, nothing here says which is right.
 
 ### The operating-point proxies are validated for two metrics out of three
@@ -2074,12 +2082,15 @@ rather than by a criterion that can degenerate.
 
 ### Open, in the order they would settle something
 
-**Reads simulated from a *different* genome and lifted to the reference.** The single highest-value
-addition. §10 names it as the weakest assumption in the file: B02 is simulated from the sequence it
-is then mapped against, so it carries no heterozygosity, structural variation or cross-individual
-divergence. Simulating from HG002 and lifting truth to CHM13 is the only way to get an accuracy
-number that means something about real data — and the reason §8's sampling-rate result has to be
-quoted as a direction rather than a magnitude.
+**~~Reads simulated from a different genome and lifted to the reference.~~ DONE 2026-12-26.**
+Measured; see [`benchmarks/results/cross-individual-2026-12-26/`](benchmarks/results/cross-individual-2026-12-26/PROVENANCE.md)
+and [`docs/FINDINGS.md`](docs/FINDINGS.md) §4. Reads of 24 kb at B02's error profile were simulated
+from both HG002 Q100 haplotypes and their origins projected onto CHM13 through an assembly-to-assembly
+alignment. **13.54% of reads have no 1:1 counterpart** and are unplaceable by any mapper. Over the
+107,506 labelled reads: shmap Containment 99.149%, Jaccard 99.101%, Winnowmap2 99.262%, minimap2
+99.266%. Against B02's 0.46 pp gap to Winnowmap2 (mapeval), the cross-individual gap is 0.113 pp — a
+~4x narrowing, so part of that advantage was an artefact of same-reference simulation. What remains
+open is re-measuring the **selective-density** figures on lifted truth; they are still B02-only.
 
 **A chromosome-Y-only benchmark.** Every dataset here is whole-genome, where satellite and rDNA are
 6.3% of reads, so the mapper's hardest regime is a rounding error in the totals. chrY puts it in the
@@ -2106,9 +2117,13 @@ measurable by running with pruning disabled and diffing, on a read set small eno
 quadratic cost. That is the only direct evidence the heuristic is admissible in practice rather than
 only on paper.
 
-**minimap2 and blend in the concordance corpus.** §8 joins against mapquik and Winnowmap2 only.
-minimap2 is what everyone else's baseline is. The Makefile already has the targets, so this is
-corpus-building time, not new code.
+**minimap2 in the concordance corpus — partly done.** minimap2 is now measured on cross-individual
+truth (99.266%, zero wrong-at-mapq-60, 114 s, 8.15 GB — faster than shmap-rs and marginally more
+accurate, so no speed or accuracy claim against it is supported). What is still missing is joining it
+into §8's B01–B05 concordance corpus alongside mapquik and Winnowmap2, and blend. The Makefile already
+has the targets, so this is corpus-building time, not new code. Score **one primary record per read**:
+minimap2 emits 163,496 records for B02's 125,000 reads, and scoring all of them reports 77.47% instead
+of 99.6%. [`simulate/score_primary.py`](simulate/score_primary.py) does this.
 
 **Per-read time against match count — instrumented, not yet clean.** `--per-read-stats` writes a row
 per read and `fig_time_vs_matches` plots it, but a *linear* fit beats a logarithmic one on B02
