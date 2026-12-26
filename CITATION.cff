@@ -5,20 +5,30 @@ title: >-
 message: >-
   If you use this software or its benchmark result sets,
   please cite it using the metadata below. The algorithm is
-  Ivanov et al.'s; please cite the original shmap as well.
+  Ivanov and Medvedev's; please cite the original shmap as well.
 type: software
 authors:
   - family-names: Panchev
     given-names: Dobromir
     email: dobromir.panchev@gmail.com
     orcid: 'https://orcid.org/0009-0000-2636-2593'
-  - family-names: Ivanov
-    given-names: Pesho
-    orcid: 'https://orcid.org/0000-0002-8119-3849'
+    affiliation: Burgas State University 'Prof. Dr. Assen Zlatarov', Burgas, Bulgaria
+  - family-names: Gueorguiev
+    given-names: Vesselin
+    orcid: 'https://orcid.org/0000-0002-1349-5458'
+    affiliation: Technical University of Sofia, Sofia, Bulgaria
+  - family-names: Gabrovska
+    given-names: Katya
+    orcid: 'https://orcid.org/0000-0001-6197-515X'
+    affiliation: Burgas State University 'Prof. Dr. Assen Zlatarov', Burgas, Bulgaria
+  - family-names: Simeonov
+    given-names: Stanislav
+    orcid: 'https://orcid.org/0000-0002-8145-405X'
+    affiliation: Burgas State University 'Prof. Dr. Assen Zlatarov', Burgas, Bulgaria
 repository-code: https://github.com/d0bromir/shmap-rs
 license: MPL-2.0
-version: 2.0.0
-date-released: 2026-10-11
+version: 2.1.0
+date-released: 2026-12-24
 abstract: >-
   A Rust port of shmap, a sketch-based long-read mapper that
   locates a read by k-mer set overlap rather than by
@@ -54,3 +64,5 @@ references:
       - family-names: Ivanov
         given-names: Pesho
         orcid: 'https://orcid.org/0000-0002-8119-3849'
+      - family-names: Medvedev
+        given-names: Paul

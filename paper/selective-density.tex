@@ -16,14 +16,17 @@
 %   3. Sections marked TODO-EXPERIMENT describe work that has NOT been run.
 %      No number is invented for them. They are gaps, not results.
 %
-% AUTHORSHIP: Dobromir Panchev only. Pesho Ivanov has consented to publication
-% of these results on the condition that he is not listed as an author; the
-% upstream algorithm is cited as software (repository + committed draft PDF at
-% a pinned commit), not as a co-authored manuscript.
+% AUTHORSHIP: Panchev, Gueorguiev, Gabrovska, Simeonov. Pesho Ivanov confirmed by
+% email (2026-12-24) that he cannot be an author: he joined a startup in
+% September whose IP policy he has not negotiated this paper under, and he asked
+% to be left off. He asked that the text credit Paul Medvedev alongside him, and
+% that the repository be cited as sufficient to reproduce his implementation.
+% Both are done. The upstream algorithm is cited as software, not as a
+% co-authored manuscript.
 %
-% NOTE, unresolved and separate from this draft: .zenodo.json and CITATION.cff
-% still list Ivanov as a creator of the software record. Whether that should
-% change is his call, not something to edit silently.
+% .zenodo.json now carries the same four creators, with Ivanov and Medvedev moved
+% to contributors (acknowledged, not authors), which is what drives \shmAuthors
+% in the two notes.
 %
 % LITERATURE CHECK (2026-12-19): the general claim "denser sampling improves
 % mapping in repeats" is NOT novel -- see Li 2021 (minimap2 v2.22), Jain 2020
@@ -51,8 +54,12 @@
 
 \title{\textbf{Selective sketch density: recovering repeat placement accuracy
        without densifying the whole genome}}
-\author{Dobromir Panchev\\
-  \small\todofix{affiliation}\\
+\author{Dobromir Panchev\textsuperscript{1} \and
+  Vesselin Gueorguiev\textsuperscript{2} \and
+  Katya Gabrovska\textsuperscript{1} \and
+  Stanislav Simeonov\textsuperscript{1}\\[0.4em]
+  \small\textsuperscript{1}Burgas State University ``Prof.\ Dr.\ Assen Zlatarov'', Burgas, Bulgaria\\
+  \small\textsuperscript{2}Technical University of Sofia, Sofia, Bulgaria\\[0.3em]
   \small\texttt{dobromir.panchev@gmail.com}}
 \date{}
 
@@ -145,10 +152,12 @@ heterogeneity matters.
 
 \paragraph{Instrument.} All measurements use \texttt{shmap-rs}, a Rust
 implementation of the seed-heuristic sketch mapper of
-Ivanov~\cite{shmaprepo}. The mapping algorithm is not ours and is not claimed
-here; it is cited as software. \texttt{shmap-rs} preserves it exactly ---
-output is byte-identical to the reference C++ implementation across thread
-counts --- and adds parallelism and a read-sized bucket accumulator. We use it
+Ivanov and Medvedev~\cite{shmaprepo}. The mapping algorithm is not ours and is
+not claimed here; it is cited as software. \texttt{shmap-rs} preserves it ---
+output is identical across thread counts, and agreement with the reference C++
+implementation is 97.8--99.8\% of reads, the residue being tie-breaks between
+equally scoring placements --- and adds parallelism and a read-sized bucket
+accumulator. We use it
 because it exposes the sampling rate, the scoring rule, and per-read diagnostics
 as independent knobs, which is what the ablations require.
 

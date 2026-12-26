@@ -125,10 +125,11 @@ hashes rather than a few billion bases~\cite{mash}.
 accumulates seed matches into overlapping buckets, prunes them with an
 admissible seed heuristic, and refines the survivors with a sliding window.
 
-\textbf{Everything mapping-relevant here is Ivanov's.} The algorithm, the seed
-heuristic and its admissibility argument, the metrics, the parameterisation and
-the C++ implementation we measure against are all his; this paper contributes
-no algorithmic idea and reports no accuracy improvement, because there is none.
+\textbf{Everything mapping-relevant here is Ivanov and Medvedev's.} The
+algorithm, the seed heuristic and its admissibility argument, the metrics, the
+parameterisation and the C++ implementation we measure against are all theirs;
+this paper contributes no algorithmic idea and reports no accuracy improvement,
+because there is none.
 Its contribution is engineering: the same algorithm's cost is dominated by
 dependent memory references rather than arithmetic, worth re-engineering. No
 change may alter a single output record, so every number below compares two
@@ -243,9 +244,9 @@ replication was slower than nothing once a run spanned more than one socket.
 
 \section{Conclusion}
 
-The headroom was not algorithmic --- which is the point. Ivanov's seed
-heuristic on sketches makes the mapping decisions, unchanged here down to the
-byte; what mattered most was a data structure sized by the query, not the
+The headroom was not algorithmic --- which is the point. Ivanov and Medvedev's
+seed heuristic on sketches makes the mapping decisions, unchanged here down to
+the byte; what mattered most was a data structure sized by the query, not the
 reference. Every number, table and figure here is regenerated from the
 committed result sets, and CI fails if any drifts from what it reports.
 
@@ -257,7 +258,7 @@ work as a project member.
 
 \begin{thebibliography}{9}
 \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
-\bibitem{shmap} Ivanov,P. and Medvedev,P. map-shmap: practical long-read mapping with a seed heuristic on sketches. Manuscript in preparation.
+\bibitem{shmap} Ivanov,P. and Medvedev,P. map-shmap: practical long-read mapping with a seed heuristic on sketches. Reference implementation, sufficient to reproduce the algorithm: \url{\shmUpstream} (revision \texttt{\shmCppCommit}).
 \bibitem{mash} Ondov,B.D. \emph{et al.} (2016) Mash: fast genome and metagenome distance estimation using MinHash. \emph{Genome Biol.}, 17, 132.
 \bibitem{nthash} Mohamadi,H. \emph{et al.} (2016) ntHash: recursive nucleotide hashing. \emph{Bioinformatics}, 32, 3492--3494.
 \end{thebibliography}

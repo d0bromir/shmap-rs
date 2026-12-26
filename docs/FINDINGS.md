@@ -1,0 +1,228 @@
+# FINDINGS — exploratory studies and their conclusions
+
+Measurements live in [`../RESULTS.md`](../RESULTS.md). This file records the
+*studies*: what was tried, what it showed, and what was concluded — including
+work whose code was reverted, so a negative is not lost with its implementation.
+
+Every number here was measured on the hosts named. Where a probe no longer
+exists in the tree, that is stated, and the numbers are kept so the result is not
+silently retried.
+
+---
+
+## 1. Discriminative sketching — worked on a fixture, failed at genome scale
+
+**Idea.** [`../RESULTS.md`](../RESULTS.md) §8 established that three *scoring*-side
+interventions fail because at `r=0.01` a read retains none of the paralog-specific
+variants (PSVs) that would pick the right copy: "the limit is information, not
+arithmetic". This acted on the *sampling* side instead — force-retain
+copy-discriminating k-mers into an otherwise sparse sketch, derived from the
+reference alone with no annotation and no truth.
+
+**Implementation.** An opt-in `--discriminative-sketch` on `FracMinHash`, applied
+to reference and reads alike (containment is a ratio over both sketches). The
+derivation counted every canonical k-mer, then forced globally-unique k-mers
+lying within `k-1` of a k-mer occurring ≥ `--disc-min-neighbors` times. Default
+output stayed byte-identical; the full suite passed.
+
+**Fixture result.** 20 near-identical 5 kb copies in tandem, 10 PSVs each at
+independent positions, 2000 reads of 3 kb wholly inside one copy, 0.5%
+substitutions, `k=25 t=0.4`. Correct-copy placement:
+
+| arm | correct copy |
+|---|---|
+| uniform `r=0.01` | 72.05% |
+| uniform `r=0.10` | 97.85% |
+| **discriminative `r=0.01`** | **96.70%** |
+
+95.5% of the dense-sampling gain at half the per-read sketch (152 vs 295 k-mers)
+and half the index hits. It survived hardening — PSVs correlated through a
+duplication tree, indels in the reads, and a matched-total-divergence control —
+and under indels it *beat* global densification (97.40% vs 96.75%; correlated
+97.30% vs 96.90%). At matched divergence (22 PSVs/copy, both with indels),
+correlation cost ~7.9 pp at the sparse rate (86.45% → 78.55%) and the method still
+recovered.
+
+**Genome-scale result — rejected.** Measured with a derive-only cost probe,
+`k=25`, `min-neighbors 2`:
+
+| reference | wall | peak RSS | forced k-mers | effective density |
+|---|---|---|---|---|
+| chrY, 62 Mbp | 12 s | 1.42 GB | 8 630 000 | ~14% |
+| HS1, 3.1 Gbp (galaxy, aarch64) | 1963.92 s | 107 198 156 kB | **1 544 644 203** | **~50%** |
+| HS1, 3.1 Gbp (a2, x86_64) | 4308.42 s | 107 200 096 kB | **1 544 644 203** | **~50%** |
+
+The forced count is **bit-identical across architectures**; peak RSS agrees within
+0.002%. Each forced hash is globally unique and matches exactly one reference
+window, so the sketch goes from ~31 M sampled at `r=0.01` to ~1.57 B — a **50×
+density overshoot**. The retained forced set alone is ~18 GiB.
+
+**Cause.** Real genomes have *interspersed* repeats (Alu, LINE, satellites, SDs),
+so most unique k-mers sit within 24 bp of a repetitive one and the criterion
+captures half the genome. The fixture's 10 kb unique flanks isolated the array and
+hid this.
+
+**The transferable lesson.** Every hardening applied to that fixture was about
+repeat *biology* — correlation, indels, divergence — and none about genomic
+*context*, which is what broke. **A fixture can validate a mechanism perfectly and
+still conceal its scaling failure.** Run the genome-scale cost probe before
+investing in real-read validation; here it cost about an hour of compute and killed
+the direction before weeks of accuracy work.
+
+**Status.** Mapper change and its two probes reverted. The negative is also
+recorded in [`../RESULTS.md`](../RESULTS.md) §11. A stricter criterion
+(high-multiplicity neighbourhood, restricted to high-identity arrays) is untested
+and would need the same kill-test first. **Selective density (§8) is unaffected** —
+it densifies only MAPQ-uncertain regions with the stock binary, so its cost is
+bounded by construction rather than by a criterion that can degenerate.
+
+---
+
+## 2. Sequencing errors manufacture false PSVs
+
+Found while hardening the fixture above, and worth keeping independently: it
+explains a negative that [`../RESULTS.md`](../RESULTS.md) §8 had recorded without a
+mechanism.
+
+A substitution can recreate *another* copy's PSV k-mer exactly. Reads carrying at
+least one discriminating k-mer owned by a **wrong** copy:
+
+| copies | uniform | dense | discriminative |
+|---|---|---|---|
+| 4 | 0.85% | 4.95% | 29.05% |
+| 20 | 4.05% | 28.35% | 85.25% |
+| 100 | 20.65% | 81.20% | **100%** |
+
+At `error=0` it is **0% everywhere**. More copies means more opportunities. The
+count still wins — roughly 117 true evidence k-mers against 1–2 false — so an
+argmax over evidence survives, but *uniqueness* does not.
+
+**Consequence.** §8 records that rare-k-mer support was *anti*-correlated with the
+correct repeat copy across every exponent 0.05–2.0, without explanation. Here it
+is: inside an array, rare k-mers are enriched for error-created false PSVs, so a
+tie-break that prefers rare support is preferring noise.
+
+**Status.** The probe that measured this was reverted with §1. The numbers are
+kept here because the mechanism explains an existing published negative.
+
+---
+
+## 3. A structural blind spot in XOR canonical hashing
+
+**Result.** `canonical` is `h_fw ^ h_rc`. Position `i` of a window rotates by
+`k-1-i` forward and `i` reverse, so for **odd `k`** the centre satisfies
+`i == k-1-i` and a complement-pair substitution (A↔T, C↔G) there cancels exactly:
+`(fw^d) ^ (rc^d) == fw^rc`. The mechanism is **seed-independent**, since for a
+complement pair `comp(old)=new` and `comp(new)=old`.
+
+Exhaustive census over every single substitution of every window
+([`../profiling/centre_collision_probe.rs`](../profiling/centre_collision_probe.rs)):
+
+| k | trials | hash unchanged | centre complement | off-centre complement | non-complement |
+|---|---|---|---|---|---|
+| 25 | 1 498 200 | **1.3333%** | **100.00%** | 0.0000% | 0.0000% |
+| 24 | 1 438 344 | **0.0000%** | — | 0.0000% | 0.0000% |
+
+Exactly `1/(3k)`, and the centre case is the whole effect — no background.
+
+**It belongs to XOR, not to ntHash.** Three-way census in
+[`../tests/nthash_equivalence.rs`](../tests/nthash_equivalence.rs):
+
+| canonical form | unchanged at k=25 | centre complement |
+|---|---|---|
+| **XOR** (shmap) | **1.3333%** | **100%** |
+| `min` (`nthash` crate) | 0.0000% | 0% |
+| `sum` (ntHash2, `seq-hash`) | 0.0000% | 0% |
+
+**Scope correction worth recording:** `simd-minimizers`' documentation says it
+"computes the xor of the hash of the forward and reverse complement k-mer", which
+briefly suggested the blind spot was not shmap-only. Reading the source reverses
+that — it delegates to `rust-seq/seq-hash`, whose `NtHasher` forms the canonical
+hash by **wrapping sum** (`fw_out.wrapping_add(rc_out)`). The documentation is
+stale. Among every implementation checked, **XOR canonicalisation is
+shmap-specific**, inherited from the C++ original. *Verify canonical-form claims
+against source, never documentation.*
+
+**Consequences.** Hash survival exceeds exact-sequence survival by **+0.15 pp** at
+`k=25, e=0.5%` (measured 0.1499 pp against 0.1473 pp predicted by
+`e(1-e)^(k-1)/3`), rising to **+0.64 pp** at `e=5%`. The mapper matches by hash, so
+`(1-e)^k > t` slightly understates its survival at odd `k`; and a PSV that is a
+complement swap at a window centre is undetectable in principle.
+
+**A hypothesis this falsified.** It was proposed as the explanation for §9's
+"88.28% measured vs 88.2% predicted" survival gap. It is not:
+`simulate/measure_error_rate.py` tests exact string membership, not hashes, so the
+collision cannot affect that number; and the quoted prediction was an arithmetic
+slip — `(1-0.00498)^25 = 88.2664%`, while 88.2% is the `e=0.005` value. Against the
+correct prediction the gap is **+0.0136 pp**, i.e. no anomaly. §9 was corrected at
+source.
+
+**Publication assessment.** Exact, structural, and previously unremarked — the
+known collision analysis (curiouscoding.nl/posts/nthash2-collisions/) covers
+*multi-position* rotation gadgets needing 3+ equalities and explicitly involves
+characters that are **not** reverse complements. But it is one tool's
+canonicalisation choice with a ~1.3% / ≤0.7 pp effect, so it reads as an upstream
+bug report rather than a standalone paper.
+
+---
+
+## 4. What is publishable, and what is not
+
+Assessed against the literature, not against enthusiasm.
+
+| contribution | verdict |
+|---|---|
+| The port + reproducibility apparatus | **Publishable now.** Software paper (JOSS). Engineering, not science. |
+| Selective sketch density (§8) | **Novel method**, no single publication found implementing confidence-derived regions + a dense secondary index restricted to them + selective re-mapping. Needs cross-individual truth, a minimap2 baseline, and re-measurement on the current binary. |
+| Discriminative sketching (§1 above) | **Rejected at genome scale.** Works on isolated arrays; that is not a mapper contribution. |
+| Centre-complement collision (§3) | Real and exact, but shmap-specific and small. Upstream report, not a paper. |
+| False-PSV mechanism (§2) | A section, not a paper. Explains an existing negative. |
+| "Density beats scoring in repeats" | **Anticipated** — Li 2021 (minimap2 v2.22 retains more minimizers for repeats), Winnowmap 2020 (weighted sampling), Ndiaye 2024 survey. |
+| "Errors concentrate in satellite" | **Anticipated** — mapquik reports 94.4% of its unmapped-at-Q60 reads there. |
+| Error-distribution cliff (§9) | Partly anticipated — Badread, CycSim (GigaScience 2026) already model heterogeneity. The quantified cliff and envelope are the contribution. |
+
+**Standing limits on every accuracy claim.** B02 is simulated from the reference it
+is mapped against, so it carries no structural variation, heterozygosity or
+cross-individual divergence. Real-read accuracy is not measured anywhere;
+concordance with Winnowmap2 is agreement with another mapper's estimate. The fix is
+to simulate from HG002 and lift truth to CHM13.
+
+---
+
+## 5. Provenance lessons
+
+These cost real time and are recorded so they are not paid for twice.
+
+1. **A promoted result set can describe an unmerged branch.** `current` had been
+   measured at `18d0f83627b5` on `fix/bounded-output-pipeline`, 7 commits not
+   reachable from `main`. Every headline figure described a different program from
+   the released one. Check the manifest commit before quoting numbers for a
+   release.
+2. **Benchmark the release commit before tagging it.** Tagging a version whose
+   performance was never measured recreates that mismatch.
+3. **The version bump itself stales `\shmVersion`.** Regenerate macros and rebuild
+   the PDFs *after* editing `Cargo.toml`, not only during promotion.
+4. **A host's own `compare.py` can read a stale baseline** if its checkout is
+   behind. a2 reported BLOCK against the old set while the correct local
+   comparison returned ACCEPT.
+5. **The runner writes loose `raw/*.json` but no `raw-profiles.tar.gz`.** Promotion
+   copies only summary artifacts, so a previous set's stale tar survives and trips
+   the provenance guard. Rebuild the tar from the run's own profiles; do not bypass
+   the guard.
+6. **arm64 B04 PAFs are ~1.07 GB each**, not the ~600 MB the runner's comment cites
+   (that was x86_64). Trimming is per (benchmark, metric) group, so one B04 group
+   needs ~22.5 GB against a 10 GiB guard. Set `SHMAP_BENCH_RESULTS` to a large
+   volume rather than trying to free the home disk.
+7. **`report.py --check --arch aarch64` fails by design.** Promotion leaves
+   `RESULTS.md`/`README.md` alone for non-`DOC_ARCH`; CI checks x86_64 only.
+
+---
+
+## 6. Attribution
+
+Pesho Ivanov confirmed by email (2026-12-24) that he cannot be an author: he joined
+a startup in September whose IP policy he has not negotiated this paper under, and
+asked to be left off. He asked that the text credit **Paul Medvedev** alongside
+him, and that the repository be cited as sufficient to reproduce his
+implementation. Both are done throughout the papers, `.zenodo.json` and
+`CITATION.cff`; Ivanov and Medvedev are contributors (acknowledged), not creators.

@@ -137,8 +137,9 @@ algorithm is at <https://github.com/pesho-ivanov/shmap> [@shmap], also MPL-2.0.
 
 # Acknowledgements
 
-The mapping algorithm is Pesho Ivanov's; this work is an implementation of it,
-not a new mapping method. We thank him for making the reference implementation
-public.
+The mapping algorithm is Pesho Ivanov and Paul Medvedev's; this work is an
+implementation of it, not a new mapping method. We thank them for making the
+reference implementation public, and Pesho Ivanov for confirming that the
+repository alone is sufficient to reproduce it.
 
 # References

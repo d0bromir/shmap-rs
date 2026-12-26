@@ -7,11 +7,23 @@
   "creators": [
     {
       "name": "Panchev, Dobromir",
-      "orcid": "0009-0000-2636-2593"
+      "orcid": "0009-0000-2636-2593",
+      "affiliation": "Burgas State University 'Prof. Dr. Assen Zlatarov', Burgas, Bulgaria"
     },
     {
-      "name": "Ivanov, Pesho",
-      "orcid": "0000-0002-8119-3849"
+      "name": "Gueorguiev, Vesselin",
+      "orcid": "0000-0002-1349-5458",
+      "affiliation": "Technical University of Sofia, Sofia, Bulgaria"
+    },
+    {
+      "name": "Gabrovska, Katya",
+      "orcid": "0000-0001-6197-515X",
+      "affiliation": "Burgas State University 'Prof. Dr. Assen Zlatarov', Burgas, Bulgaria"
+    },
+    {
+      "name": "Simeonov, Stanislav",
+      "orcid": "0000-0002-8145-405X",
+      "affiliation": "Burgas State University 'Prof. Dr. Assen Zlatarov', Burgas, Bulgaria"
     }
   ],
   "keywords": [
@@ -32,6 +44,15 @@
     }
   ],
   "contributors": [
+    {
+      "name": "Ivanov, Pesho",
+      "orcid": "0000-0002-8119-3849",
+      "type": "Other"
+    },
+    {
+      "name": "Medvedev, Paul",
+      "type": "Other"
+    },
     {
       "name": "Petrov, Dobromir",
       "type": "ProjectMember"

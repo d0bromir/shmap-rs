@@ -40,10 +40,10 @@ everyone else, both from one computation so they cannot disagree.
 | `\shmSuiteVersion` | 1.2 | — | Benchmark suite version the sets belong to. | `benchmarks/data/suite.toml :: suite_version` |
 | `\shmVersion` | 2.1.0 | — | Release of shmap-rs the paper describes. | `Cargo.toml :: package.version` |
 | `\shmLicense` | MPL-2.0 | — | Licence the implementation is published under. | `Cargo.toml :: package.license` |
-| `\shmAuthors` | Dobromir Panchev \and Pesho Ivanov | — | Byline, in the archive's own creator order. | `.zenodo.json :: creators[].name` |
-| `\shmOrcids` | Panchev 0009-0000-2636-2593; Ivanov 0000-0002-8119-3849 | — | ORCID of each author, in the same order. | `.zenodo.json :: creators[].orcid` |
+| `\shmAuthors` | Dobromir Panchev \and Vesselin Gueorguiev \and Katya Gabrovska \and Stanislav Simeonov | — | Byline, in the archive's own creator order. | `.zenodo.json :: creators[].name` |
+| `\shmOrcids` | Panchev 0009-0000-2636-2593; Gueorguiev 0000-0002-1349-5458; Gabrovska 0000-0001-6197-515X; Simeonov 0000-0002-8145-405X | — | ORCID of each author, in the same order. | `.zenodo.json :: creators[].orcid` |
 | `\shmUpstream` | https://github.com/pesho-ivanov/shmap | — | Repository of the original implementation this ports. | `.zenodo.json :: related_identifiers[relation=isDerivedFrom].identifier` |
-| `\shmContributors` | Dobromir Petrov | — | Project members credited on the archive but not authors. | `.zenodo.json :: contributors[].name` |
+| `\shmContributors` | Pesho Ivanov, Paul Medvedev and Dobromir Petrov | — | Project members credited on the archive but not authors. | `.zenodo.json :: contributors[].name` |
 | `\shmNumOptimizations` | 9 | — | Optimizations the companion paper accounts for. | `PORT_CHANGES.md :: the current-state table` |
 | `\shmNumExactOptimizations` | 9 | — | How many of them leave output byte-identical. | `PORT_CHANGES.md :: the current-state table, Exact? column` |
 | `\shmCppCommit` | 63f1103 | — | Upstream revision every C++ citation is taken at. | `PORT_CHANGES.md :: the URL of each quoted block` |
