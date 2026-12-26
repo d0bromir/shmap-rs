@@ -26,6 +26,13 @@ authors:
     orcid: 'https://orcid.org/0000-0002-8145-405X'
     affiliation: Burgas State University 'Prof. Dr. Assen Zlatarov', Burgas, Bulgaria
 repository-code: https://github.com/d0bromir/shmap-rs
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.21883973
+    description: Concept DOI, always resolving to the latest archived version.
+  - type: doi
+    value: 10.5281/zenodo.25654896
+    description: DOI of the 2.1.1 archive.
 license: MPL-2.0
 version: 2.1.1
 date-released: 2026-12-26

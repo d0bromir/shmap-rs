@@ -43,6 +43,7 @@ everyone else, both from one computation so they cannot disagree.
 | `\shmAuthors` | Dobromir Panchev \and Vesselin Gueorguiev \and Katya Gabrovska \and Stanislav Simeonov | — | Byline, in the archive's own creator order. | `.zenodo.json :: creators[].name` |
 | `\shmOrcids` | Panchev 0009-0000-2636-2593; Gueorguiev 0000-0002-1349-5458; Gabrovska 0000-0001-6197-515X; Simeonov 0000-0002-8145-405X | — | ORCID of each author, in the same order. | `.zenodo.json :: creators[].orcid` |
 | `\shmUpstream` | https://github.com/pesho-ivanov/shmap | — | Repository of the original implementation this ports. | `.zenodo.json :: related_identifiers[relation=isDerivedFrom].identifier` |
+| `\shmDoi` | 10.5281/zenodo.21883973 | — | Archive concept DOI, which always resolves to the latest version. | `.zenodo.json :: doi` |
 | `\shmContributors` | Pesho Ivanov, Paul Medvedev and Dobromir Petrov | — | Project members credited on the archive but not authors. | `.zenodo.json :: contributors[].name` |
 | `\shmNumOptimizations` | 9 | — | Optimizations the companion paper accounts for. | `PORT_CHANGES.md :: the current-state table` |
 | `\shmNumExactOptimizations` | 9 | — | How many of them leave output byte-identical. | `PORT_CHANGES.md :: the current-state table, Exact? column` |

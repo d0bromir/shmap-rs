@@ -132,7 +132,9 @@ and rejected — are retained precisely so they are not silently retried.
 # Availability
 
 Source, documentation, tests and the benchmark suite are at
-<https://github.com/d0bromir/shmap-rs> under MPL-2.0. The upstream mapping
+<https://github.com/d0bromir/shmap-rs> under MPL-2.0, archived on Zenodo at
+<https://doi.org/10.5281/zenodo.21883973> (concept DOI, resolving to the latest
+version; this release is `10.5281/zenodo.25654896`). The upstream mapping
 algorithm is at <https://github.com/pesho-ivanov/shmap> [@shmap], also MPL-2.0.
 
 # Acknowledgements

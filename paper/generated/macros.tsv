@@ -24,6 +24,7 @@ macro	value	unit	source	meaning
 \shmAuthors	Dobromir Panchev \and Vesselin Gueorguiev \and Katya Gabrovska \and Stanislav Simeonov		.zenodo.json :: creators[].name	Byline, in the archive's own creator order.
 \shmOrcids	Panchev 0009-0000-2636-2593; Gueorguiev 0000-0002-1349-5458; Gabrovska 0000-0001-6197-515X; Simeonov 0000-0002-8145-405X		.zenodo.json :: creators[].orcid	ORCID of each author, in the same order.
 \shmUpstream	https://github.com/pesho-ivanov/shmap		.zenodo.json :: related_identifiers[relation=isDerivedFrom].identifier	Repository of the original implementation this ports.
+\shmDoi	10.5281/zenodo.21883973		.zenodo.json :: doi	Archive concept DOI, which always resolves to the latest version.
 \shmContributors	Pesho Ivanov, Paul Medvedev and Dobromir Petrov		.zenodo.json :: contributors[].name	Project members credited on the archive but not authors.
 \shmNumOptimizations	9		PORT_CHANGES.md :: the current-state table	Optimizations the companion paper accounts for.
 \shmNumExactOptimizations	9		PORT_CHANGES.md :: the current-state table, Exact? column	How many of them leave output byte-identical.
