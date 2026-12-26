@@ -193,19 +193,25 @@ what a coordinate bug would look like.
 
 | mapper | accuracy | wrong_q60 | wall | peak RSS |
 |---|---:|---:|---:|---:|
-| shmap Containment | **99.149%** | **70** | 402 s | **2.62 GB** |
+| shmap Containment | **99.149%** | 70 | 402 s | **2.62 GB** |
 | shmap Jaccard | 99.101% | 137 | 397 s | 2.51 GB |
-| Winnowmap2 | **99.262%** | **452** | 530 s | 8.86 GB |
+| Winnowmap2 | **99.262%** | 452 | 530 s | 8.86 GB |
+| minimap2 | **99.266%** | **0** | **114 s** | 8.15 GB |
 
 **The finding is about the competitor, not about us.** Against B02 (shmap 99.187%,
 Winnowmap2 99.65%, gap **0.44 pp**), the cross-individual gap is **0.113 pp** — a
 **4x narrowing**. shmap loses 0.038 pp moving off same-reference truth; Winnowmap2
 loses **0.388 pp**, ten times more. So a substantial part of Winnowmap2's apparent
 B02 advantage was an artefact of simulating against the reference being mapped.
+shmap makes **6.5x fewer confident errors than Winnowmap2** (70 vs 452).
 
-shmap also makes **6.5x fewer confident errors** (70 vs 452 reads placed wrongly at
-mapq 60), is **1.32x faster** and uses **3.4x less memory**, both timings including
-indexing from scratch.
+**minimap2 does not favour us and must be stated plainly.** It is the fastest of
+the four (**3.5x faster than shmap**), marginally the most accurate, and makes
+**no** confident misplacements — it is more conservative with mapq (102,680 reads
+at 60 against Winnowmap2's 106,752). **No speed or accuracy claim against minimap2
+is supported by this experiment.** shmap's distinctive property here is **memory**:
+2.62 GB against 8.15 and 8.86 GB, roughly threefold, which is what the read-sized
+accumulator buys. All timings include indexing from scratch.
 
 **Never quote 99.15% alone.** Counting the unplaceable 13.54% as failures gives
 85.7%. The honest form is *"99.15% of reads with a 1:1 correspondence; 13.54% have

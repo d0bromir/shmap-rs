@@ -228,17 +228,70 @@ its published alignment-based claims.
 Error-tolerance sweeps use $20\,000$ reads of $24$\,kb per profile
 (\texttt{simulate/sweep\_error\_rates.py}), scored against known truth.
 
-\todoexp{Three gaps must be closed before submission. (a) \textbf{Cross-individual
-truth}: B02 is simulated from the reference it is mapped against, so it contains
-no structural variation, heterozygosity, or cross-individual divergence.
-Simulate from HG002 and lift truth to CHM13. (b) \textbf{minimap2 baseline}: the
-external corpus currently joins Winnowmap2 and mapquik only. (c) \textbf{Replication
-on published mappers}: the density-versus-scoring comparison should be repeated
-by sweeping minimizer window size on minimap2 and Winnowmap2, so the central
-claim does not rest on a single unpublished-algorithm instrument. The harness
-already supports this --- \texttt{[external.*]} blocks are command-templated and
-\texttt{selective\_density.py} is mapper-agnostic --- but the runs have not been
-made. No number is reported for them here.}
+\todoexp{Two gaps remain before submission. (a) \textbf{minimap2 baseline}: the
+external corpus joins Winnowmap2 and mapquik; minimap2 is being added.
+(b) \textbf{Replication on published mappers}: the density-versus-scoring
+comparison should be repeated by sweeping minimizer window size on minimap2 and
+Winnowmap2, so the central claim does not rest on a single unpublished-algorithm
+instrument. The harness already supports this --- \texttt{[external.*]} blocks are
+command-templated and \texttt{selective\_density.py} is mapper-agnostic --- but the
+runs have not been made. No number is reported for them here.}
+
+\paragraph{Cross-individual truth (measured).} The circularity objection to B02 ---
+reads simulated from the reference they are mapped against --- is now addressed
+directly. Reads of $24$\,kb at B02's error profile were simulated from both HG002
+Q100 haplotypes, their origins projected onto CHM13 through an assembly-to-assembly
+alignment, and mapped against CHM13. Projection follows the rules established for
+HG002$\to$GRCh38 in the CERTA project, reimplemented for single-end long reads:
+both ends in one alignment record, projected span within $50$ bases of the read's,
+an end inside an insertion snapped inward at most $10$ bases. A read failing any
+of these has no linear truth.
+
+Of $124\,354$ simulated reads, $107\,506$ ($86.46\%$) carry a lifted truth and
+$16\,840$ ($13.54\%$) have no $1{:}1$ CHM13 counterpart --- a structural variant,
+sequence absent from CHM13, or an alignment break. The two haplotypes agree within
+$0.15$\,pp, and failures concentrate on chr9, chr1, chr2, chr6 and chr7:
+heterochromatin, segmental duplications and the MHC. Those reads are unplaceable by
+any mapper and are reported rather than counted as failures.
+
+Over the labelled reads, at the paper parameters and $32$ threads:
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+mapper & correct & wrong at mapq $60$ & wall & peak RSS \\
+\midrule
+shmap, Containment & $99.149\%$ & $70$ & $402$\,s & $\mathbf{2.62}$\,GB \\
+shmap, Jaccard     & $99.101\%$ & $137$ & $397$\,s & $2.51$\,GB \\
+Winnowmap2         & $99.262\%$ & $452$ & $530$\,s & $8.86$\,GB \\
+minimap2           & $99.266\%$ & $\mathbf{0}$ & $\mathbf{114}$\,s & $8.15$\,GB \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The comparison that matters is against B02, where shmap scored $99.187\%$ and
+Winnowmap2 $99.65\%$ --- a gap of $0.44$\,pp. Here the gap is $0.113$\,pp, a
+fourfold narrowing: shmap loses $0.038$\,pp moving off same-reference truth, while
+Winnowmap2 loses $0.388$\,pp, ten times more. A substantial part of Winnowmap2's
+apparent advantage on B02 was therefore an artefact of simulating against the
+reference being mapped.
+
+\textbf{minimap2 must be reported plainly, because it does not favour us.} On this
+workload it is the fastest of the four ($3.5\times$ faster than shmap), marginally
+the most accurate, and makes \emph{no} confident misplacements at all --- it is
+more conservative with mapq, reporting $102\,680$ reads at $60$ against Winnowmap2's
+$106\,752$. shmap's distinctive property here is \textbf{memory}: $2.62$\,GB against
+minimap2's $8.15$\,GB and Winnowmap2's $8.86$\,GB, roughly a threefold advantage,
+which is the property the read-sized accumulator buys. Neither a speed nor an
+accuracy claim against minimap2 is supported by this experiment, and none is made.
+shmap does make $6.5\times$ fewer confident misplacements than Winnowmap2, which is
+a real difference against that tool specifically.
+
+Two caveats bound this. It is not a paired comparison: B02 uses $125\,000$ reads
+simulated from CHM13, this $107\,506$ from HG002, so the difference is indicative
+rather than a controlled before/after on one read set. And the liftover is itself
+an alignment --- assembly-to-assembly, far more reliable than read-to-reference
+and the standard GIAB approach, but not alignment-free truth.
 
 \section{Results}
 
@@ -621,12 +674,15 @@ a weighted-sampling mapper, which would test whether the two gains compose.
 by at least one of them.
 
 \begin{itemize}
-\item \textbf{One simulated dataset carries all accuracy claims.} B02 is
-  simulated from the reference it is mapped against, with $0.498\%$
-  substitutions and no indels: no structural variation, no heterozygosity, no
-  cross-individual divergence, no platform-specific error structure. Accuracy on
-  real reads is not measured anywhere, because no truth exists for real reads;
-  concordance is agreement with another mapper's estimate.
+\item \textbf{Accuracy now rests on two datasets, not one.} B02 is simulated from
+  the reference it is mapped against, with $0.498\%$ substitutions and no indels:
+  no structural variation, no heterozygosity, no cross-individual divergence. The
+  cross-individual experiment above removes that circularity for the mapper as a
+  whole, but the \emph{selective-density} figures in this paper are still B02-only
+  and have not been re-measured on lifted truth. Accuracy on real reads remains
+  unmeasured, because no truth exists for real reads; concordance is agreement
+  with another mapper's estimate. Both experiments use one error profile, so
+  behaviour at higher error or under an ONT profile is untested here.
 \item \textbf{Statistical power.} The subject is measured once per
   configuration; the reference gets median-of-three. No confidence intervals are
   computed. Measured per-row variance on the host reaches $\pm10\%$: two runs of
@@ -650,9 +706,11 @@ by at least one of them.
 \end{itemize}
 
 \paragraph{Practical recommendation.} Selective density is a cheap, annotation-free
-way to buy most of the accuracy of a dense pass. It should not be adopted on the
-strength of one simulated dataset: the cross-individual-truth experiment and
-replication on published mappers are prerequisites, not optional extras.
+way to buy most of the accuracy of a dense pass. The cross-individual check now
+exists and shows the mapper's accuracy is not an artefact of same-reference
+simulation, but the selective-density figures themselves are still B02-only:
+re-measuring them on lifted truth, and replicating the density-versus-scoring
+comparison on published mappers, remain prerequisites rather than optional extras.
 
 \section{Availability}
 

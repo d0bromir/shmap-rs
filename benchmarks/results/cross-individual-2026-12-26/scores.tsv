@@ -10,3 +10,7 @@ mapper	group	labelled	mapped	unmapped	correct	correct_pct	correct_of_mapped_pct	
 xind_winnowmap	all	107506	107506	0	106713	99.262	99.262	106752	106300	452
 xind_winnowmap	mat	53665	53665	0	53238	99.204	99.204	53302	53043	259
 xind_winnowmap	pat	53841	53841	0	53475	99.320	99.320	53450	53257	193
+mapper	group	labelled	mapped	unmapped	correct	correct_pct	correct_of_mapped_pct	q60	correct_q60	wrong_q60
+xind_minimap2	all	107506	107506	0	106717	99.266	99.266	102680	102680	0
+xind_minimap2	mat	53665	53665	0	53250	99.227	99.227	51192	51192	0
+xind_minimap2	pat	53841	53841	0	53467	99.305	99.305	51488	51488	0
