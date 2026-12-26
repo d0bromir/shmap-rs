@@ -166,14 +166,76 @@ bug report rather than a standalone paper.
 
 ---
 
-## 4. What is publishable, and what is not
+## 4. Cross-individual truth — the circularity objection, measured
+
+Every accuracy figure in [`../RESULTS.md`](../RESULTS.md) rested on **B02**, whose
+reads are simulated from CHM13 and mapped against CHM13. Such a dataset carries no
+structural variation, no heterozygosity and no sequence absent from the reference,
+so it cannot say how much of the reported accuracy is an artefact of that
+circularity. This closes it: reads come from a **different individual**.
+
+Full provenance, inputs and reproduction:
+[`../benchmarks/results/cross-individual-2026-12-26/`](../benchmarks/results/cross-individual-2026-12-26/PROVENANCE.md).
+
+**Method.** Simulate 24 kb reads at B02's error profile from both HG002 Q100
+haplotypes; align the haplotypes to CHM13 (`minimap2 -x asm5 -c`); project each
+read's origin through that alignment; map against CHM13; score with the same
+overlap criterion as `concordance.py`. Projection rules follow the CERTA project's
+`truth_lift.py`, reimplemented for single-end long reads on CHM13.
+
+**13.54% of HG002 reads have no 1:1 CHM13 counterpart** — an SV, sequence missing
+from CHM13, or an alignment break. The two haplotypes agree within 0.15 pp
+(maternal 13.46%, paternal 13.62%), and failures concentrate on chr9, chr1, chr2,
+chr6, chr7: heterochromatin, segmental duplications, MHC. Not uniform, which is
+what a coordinate bug would look like.
+
+**Results over the 107,506 labelled reads:**
+
+| mapper | accuracy | wrong_q60 | wall | peak RSS |
+|---|---:|---:|---:|---:|
+| shmap Containment | **99.149%** | **70** | 402 s | **2.62 GB** |
+| shmap Jaccard | 99.101% | 137 | 397 s | 2.51 GB |
+| Winnowmap2 | **99.262%** | **452** | 530 s | 8.86 GB |
+
+**The finding is about the competitor, not about us.** Against B02 (shmap 99.187%,
+Winnowmap2 99.65%, gap **0.44 pp**), the cross-individual gap is **0.113 pp** — a
+**4x narrowing**. shmap loses 0.038 pp moving off same-reference truth; Winnowmap2
+loses **0.388 pp**, ten times more. So a substantial part of Winnowmap2's apparent
+B02 advantage was an artefact of simulating against the reference being mapped.
+
+shmap also makes **6.5x fewer confident errors** (70 vs 452 reads placed wrongly at
+mapq 60), is **1.32x faster** and uses **3.4x less memory**, both timings including
+indexing from scratch.
+
+**Never quote 99.15% alone.** Counting the unplaceable 13.54% as failures gives
+85.7%. The honest form is *"99.15% of reads with a 1:1 correspondence; 13.54% have
+none"*.
+
+**Limits.** Not a paired comparison — B02 uses 125,000 reads from CHM13, this
+107,506 from HG002, so the difference is indicative rather than a controlled
+before/after. The liftover is an alignment: assembly-to-assembly, far more reliable
+than read-to-reference and the standard GIAB approach, but not alignment-free
+truth. One error profile (0.5% substitutions, no indels, 24 kb), one target
+reference, one source individual.
+
+**Two traps that produced plausible but wrong numbers before being caught.** shmap
+emits the whole header token as the PAF query name, so truth keys must strip at the
+first `!`. And each haplotype FASTA carries contigs named for the *other* haplotype,
+so deriving the haplotype from the contig name mislabels reads and collides keys —
+it silently dropped 3,470 of 107,506 truth rows. Take the haplotype from the source
+file, and assert the loaded count equals the summed truth rows.
+
+---
+
+## 5. What is publishable, and what is not
 
 Assessed against the literature, not against enthusiasm.
 
 | contribution | verdict |
 |---|---|
 | The port + reproducibility apparatus | **Publishable now.** Software paper (JOSS). Engineering, not science. |
-| Selective sketch density (§8) | **Novel method**, no single publication found implementing confidence-derived regions + a dense secondary index restricted to them + selective re-mapping. Needs cross-individual truth, a minimap2 baseline, and re-measurement on the current binary. |
+| Selective sketch density (§8) | **Novel method**, no single publication found implementing confidence-derived regions + a dense secondary index restricted to them + selective re-mapping. Cross-individual truth now exists (§4) but the method itself has not been re-measured on it, nor on the current binary; a minimap2 baseline is still missing. |
+| Cross-individual truth (§4) | **Measured, and the strongest new result.** Not a method but a validation that changes the competitive claim: Winnowmap2's B02 advantage narrows 4x, and shmap makes 6.5x fewer confident errors. Belongs in the paper. |
 | Discriminative sketching (§1 above) | **Rejected at genome scale.** Works on isolated arrays; that is not a mapper contribution. |
 | Centre-complement collision (§3) | Real and exact, but shmap-specific and small. Upstream report, not a paper. |
 | False-PSV mechanism (§2) | A section, not a paper. Explains an existing negative. |
@@ -181,15 +243,16 @@ Assessed against the literature, not against enthusiasm.
 | "Errors concentrate in satellite" | **Anticipated** — mapquik reports 94.4% of its unmapped-at-Q60 reads there. |
 | Error-distribution cliff (§9) | Partly anticipated — Badread, CycSim (GigaScience 2026) already model heterogeneity. The quantified cliff and envelope are the contribution. |
 
-**Standing limits on every accuracy claim.** B02 is simulated from the reference it
-is mapped against, so it carries no structural variation, heterozygosity or
-cross-individual divergence. Real-read accuracy is not measured anywhere;
-concordance with Winnowmap2 is agreement with another mapper's estimate. The fix is
-to simulate from HG002 and lift truth to CHM13.
+**Standing limits on accuracy claims.** The circularity objection is now measured
+(§4): moving to cross-individual truth cost shmap 0.038 pp and narrowed
+Winnowmap2's apparent advantage 4x. What remains unmeasured is **real-read
+accuracy** — concordance with Winnowmap2 is agreement with another mapper's
+estimate, not truth — and behaviour at higher error rates or an ONT profile, where
+§9's threshold cliff is not probed by the 0.5%-substitution profile used here.
 
 ---
 
-## 5. Provenance lessons
+## 6. Provenance lessons
 
 These cost real time and are recorded so they are not paid for twice.
 
@@ -218,7 +281,7 @@ These cost real time and are recorded so they are not paid for twice.
 
 ---
 
-## 6. Attribution
+## 7. Attribution
 
 Pesho Ivanov confirmed by email (2026-12-24) that he cannot be an author: he joined
 a startup in September whose IP policy he has not negotiated this paper under, and

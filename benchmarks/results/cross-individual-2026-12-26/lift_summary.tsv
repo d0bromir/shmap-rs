@@ -1,0 +1,3 @@
+report	reads	truth	no_linear_truth	no_alignment
+lift_mat.tsv	62020	53665	8350	5
+lift_pat.tsv	62334	53841	8490	3

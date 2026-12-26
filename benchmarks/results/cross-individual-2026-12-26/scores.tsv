@@ -1,0 +1,12 @@
+mapper	group	labelled	mapped	unmapped	correct	correct_pct	correct_of_mapped_pct	q60	correct_q60	wrong_q60
+xind_shmap_Containment	all	107506	107506	0	106591	99.149	99.149	104299	104229	70
+xind_shmap_Containment	mat	53665	53665	0	53178	99.093	99.093	51960	51924	36
+xind_shmap_Containment	pat	53841	53841	0	53413	99.205	99.205	52339	52305	34
+mapper	group	labelled	mapped	unmapped	correct	correct_pct	correct_of_mapped_pct	q60	correct_q60	wrong_q60
+xind_shmap_Jaccard	all	107506	107500	6	106539	99.101	99.106	104926	104789	137
+xind_shmap_Jaccard	mat	53665	53665	0	53160	99.059	99.059	52292	52214	78
+xind_shmap_Jaccard	pat	53841	53835	6	53379	99.142	99.153	52634	52575	59
+mapper	group	labelled	mapped	unmapped	correct	correct_pct	correct_of_mapped_pct	q60	correct_q60	wrong_q60
+xind_winnowmap	all	107506	107506	0	106713	99.262	99.262	106752	106300	452
+xind_winnowmap	mat	53665	53665	0	53238	99.204	99.204	53302	53043	259
+xind_winnowmap	pat	53841	53841	0	53475	99.320	99.320	53450	53257	193
