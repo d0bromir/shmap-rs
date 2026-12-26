@@ -61,11 +61,22 @@ See [`scores.tsv`](scores.tsv). Over the 107,506 labelled reads:
 falsehood no downstream filter can recover from, as opposed to a reported
 ambiguity at mapq 0.
 
-Against B02 (shmap 99.187%, Winnowmap2 99.65%, gap 0.44 pp), the cross-individual
-gap is **0.113 pp** — a **4x narrowing**. shmap loses 0.038 pp moving off
-same-reference truth; Winnowmap2 loses 0.388 pp, ten times more. A substantial
-part of Winnowmap2's B02 advantage was an artefact of simulating against the
-reference being mapped. shmap makes 6.5x fewer confident errors than Winnowmap2.
+Against B02 at the same operating point and under the same scoring rule (mapeval
+overlap: shmap 123,984/125,000 = 99.187%, Winnowmap2 124,559/125,000 = 99.647%, gap
+575 reads = 0.46 pp), the cross-individual gap is **0.113 pp** — a **~4x narrowing**.
+shmap loses 0.038 pp moving off same-reference truth; Winnowmap2 loses 0.385 pp, ten
+times more. A substantial part of Winnowmap2's B02 advantage was an artefact of
+simulating against the reference being mapped. shmap makes 6.5x fewer confident
+errors than Winnowmap2.
+
+**Scoring rule, and the two B02 figures.** `validate_paf.py --truth` reports two
+criteria: *endpoint* (within one read length; the repo's original rule) and *mapeval
+overlap* (intersection/union > 0.1). On the same retained B02 PAF they give 124,008
+= 99.2064% and 123,984 = 99.1872%. Winnowmap2 with one primary record per read is
+124,559 = 99.6472% under both. RESULTS.md's headroom table uses endpoint (hence its
+0.44 pp / 551-read gap); its density and −M tables use mapeval. This experiment uses
+**mapeval**, matching `concordance.py` and the rule `validate_paf.py` says to quote
+against published numbers. Verified 2026-12-26.
 
 **minimap2 does not favour us.** It is the fastest of the four (3.5x faster than
 shmap), marginally the most accurate, and makes **no** confident misplacements —

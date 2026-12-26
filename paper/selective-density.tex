@@ -270,20 +270,25 @@ minimap2           & $99.266\%$ & $\mathbf{0}$ & $\mathbf{114}$\,s & $8.15$\,GB 
 \end{center}
 
 The comparison that matters is against B02 at the same operating point
-($r=0.01$), where shmap scored $99.187\%$ and Winnowmap2 $99.65\%$ --- a gap of
-$0.463$\,pp. Here the gap is $0.113$\,pp, a fourfold narrowing: shmap loses
-$0.038$\,pp moving off same-reference truth, while Winnowmap2 loses $0.388$\,pp,
-ten times more. A substantial part of Winnowmap2's apparent advantage on B02 was
-therefore an artefact of simulating against the reference being mapped.
+($r=0.01$) and under the same scoring rule. On the mapeval overlap criterion
+(intersection over union $>0.1$), shmap scores $123\,984/125\,000 = 99.187\%$ and
+Winnowmap2 $124\,559/125\,000 = 99.647\%$ --- a gap of $575$ reads, $0.46$\,pp.
+Here the gap is $0.113$\,pp, a fourfold narrowing: shmap loses $0.038$\,pp moving
+off same-reference truth, while Winnowmap2 loses $0.385$\,pp, ten times more. A
+substantial part of Winnowmap2's apparent advantage on B02 was therefore an
+artefact of simulating against the reference being mapped.
 
-% AUDIT NOTE: RESULTS.md quotes two B02 Containment figures. The density sweep and
-% the -M / rarity tables give 123 984 / 125 000 = 99.187%, which is the r=0.01
-% operating point this experiment matches. The "Where the gap to Winnowmap2
-% actually is" section gives 99.21% with a 0.44 pp / 551-read gap, which is
-% internally consistent with itself but not with those counts. This draft uses
-% 99.187% throughout and derives the gap from it. The discrepancy is unresolved
-% and should be settled before submission; it moves the narrowing ratio between
-% roughly 4x and 4x either way, but the per-mapper deltas differ.
+% RESOLVED 2026-12-26. RESULTS.md quotes two B02 Containment figures because
+% validate_paf.py reports TWO criteria side by side: "endpoint" (an endpoint
+% within one read length -- this repo's original rule) gives 124,008 = 99.2064%,
+% and "mapeval overlap" (intersection/union > 0.1) gives 123,984 = 99.1872%.
+% Verified by scoring the same retained PAF both ways. Winnowmap2 with one primary
+% record per read is 124,559 = 99.6472% under BOTH criteria, so the headroom
+% section's 0.44 pp / 551-read gap is the endpoint rule applied consistently, and
+% the tables' 99.187% is the mapeval rule. Neither is wrong; they answer different
+% questions. This draft uses mapeval throughout, because validate_paf.py's own
+% comment says that is the column to quote against published numbers, and because
+% the cross-individual experiment scores on the same rule.
 
 \textbf{minimap2 must be reported plainly, because it does not favour us.} On this
 workload it is the fastest of the four ($3.5\times$ faster than shmap), marginally

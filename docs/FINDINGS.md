@@ -198,12 +198,24 @@ what a coordinate bug would look like.
 | Winnowmap2 | **99.262%** | 452 | 530 s | 8.86 GB |
 | minimap2 | **99.266%** | **0** | **114 s** | 8.15 GB |
 
-**The finding is about the competitor, not about us.** Against B02 (shmap 99.187%,
-Winnowmap2 99.65%, gap **0.44 pp**), the cross-individual gap is **0.113 pp** — a
-**4x narrowing**. shmap loses 0.038 pp moving off same-reference truth; Winnowmap2
-loses **0.388 pp**, ten times more. So a substantial part of Winnowmap2's apparent
-B02 advantage was an artefact of simulating against the reference being mapped.
-shmap makes **6.5x fewer confident errors than Winnowmap2** (70 vs 452).
+**The finding is about the competitor, not about us.** Against B02 at the same
+operating point and under the same scoring rule (mapeval overlap: shmap
+123,984/125,000 = 99.187%, Winnowmap2 124,559/125,000 = 99.647%, gap 575 reads =
+**0.46 pp**), the cross-individual gap is **0.113 pp** — a **~4x narrowing**. shmap
+loses 0.038 pp moving off same-reference truth; Winnowmap2 loses **0.385 pp**, ten
+times more. So a substantial part of Winnowmap2's apparent B02 advantage was an
+artefact of simulating against the reference being mapped. shmap makes **6.5x fewer
+confident errors than Winnowmap2** (70 vs 452).
+
+**The two B02 figures in RESULTS.md are two criteria, not two measurements.**
+`validate_paf.py --truth` reports *endpoint* (an endpoint within one read length —
+the repo's original rule) and *mapeval overlap* (intersection/union > 0.1) side by
+side. On the same retained PAF: endpoint 124,008 = 99.2064%, mapeval 123,984 =
+99.1872%. Winnowmap2 with one primary per read is 124,559 = 99.6472% under **both**.
+So the headroom section's 0.44 pp / 551-read gap is the endpoint rule applied
+consistently, and the tables' 99.187% is mapeval. Verified 2026-12-26; documented at
+source in RESULTS.md. **Quote mapeval against published numbers** — it is the rule
+`concordance.py` and this experiment use.
 
 **minimap2 does not favour us and must be stated plainly.** It is the fastest of
 the four (**3.5x faster than shmap**), marginally the most accurate, and makes

@@ -960,6 +960,26 @@ reproduces all of this.
 | Winnowmap2 | **99.65%** | |
 | shmap-rs Containment | 99.21% | gap: 0.44 pp, 551 reads |
 
+**Which criterion this table uses, because two appear in this document.**
+`profiling/validate_paf.py --truth` reports two rules side by side, and they give
+different counts on the same PAF:
+
+| rule | shmap-rs | Winnowmap2 (one primary per read) | gap |
+|---|---:|---:|---:|
+| **endpoint** — an endpoint within one read length; this repo's original rule | 124 008 = 99.2064% | 124 559 = 99.6472% | 551 reads, 0.44 pp |
+| **mapeval overlap** — intersection/union > 0.1 | 123 984 = 99.1872% | 124 559 = 99.6472% | 575 reads, 0.46 pp |
+
+The table above is the **endpoint** rule, applied to both mappers, which is why its
+551-read gap is self-consistent. The density-sweep, `-M` and rarity tables below use
+**mapeval overlap**, which is why they show 123 984. Neither is wrong; they answer
+different questions. Verified 2026-12-26 by scoring the same retained B02 PAF both
+ways, and Winnowmap2's cached B02 PAF with one primary record per read.
+
+**Quote mapeval overlap against published numbers** — `validate_paf.py`'s own
+comment says so, and it is the rule `concordance.py` and the cross-individual
+experiment use. The suite's `ground_truth` gate reads the *first* "ground truth"
+line, which is the endpoint rule; that is a gate, not a published figure.
+
 Counting *every* Winnowmap2 record instead of one per read scores it at 96.57%
 and makes shmap-rs look better. It emits 129 488 records for 125 000 reads, and
 the extra `tp:A:S` secondaries are alternate placements that are deliberately
