@@ -247,10 +247,10 @@ both ends in one alignment record, projected span within $50$ bases of the read'
 an end inside an insertion snapped inward at most $10$ bases. A read failing any
 of these has no linear truth.
 
-Of $124\,354$ simulated reads, $107\,506$ ($86.46\%$) carry a lifted truth and
+Of $124\,354$ simulated reads, $107\,506$ ($86.45\%$) carry a lifted truth and
 $16\,840$ ($13.54\%$) have no $1{:}1$ CHM13 counterpart --- a structural variant,
 sequence absent from CHM13, or an alignment break. The two haplotypes agree within
-$0.15$\,pp, and failures concentrate on chr9, chr1, chr2, chr6 and chr7:
+$0.16$\,pp, and failures concentrate on chr9, chr1, chr2, chr6 and chr7:
 heterochromatin, segmental duplications and the MHC. Those reads are unplaceable by
 any mapper and are reported rather than counted as failures.
 
@@ -269,12 +269,21 @@ minimap2           & $99.266\%$ & $\mathbf{0}$ & $\mathbf{114}$\,s & $8.15$\,GB 
 \end{tabular}
 \end{center}
 
-The comparison that matters is against B02, where shmap scored $99.187\%$ and
-Winnowmap2 $99.65\%$ --- a gap of $0.44$\,pp. Here the gap is $0.113$\,pp, a
-fourfold narrowing: shmap loses $0.038$\,pp moving off same-reference truth, while
-Winnowmap2 loses $0.388$\,pp, ten times more. A substantial part of Winnowmap2's
-apparent advantage on B02 was therefore an artefact of simulating against the
-reference being mapped.
+The comparison that matters is against B02 at the same operating point
+($r=0.01$), where shmap scored $99.187\%$ and Winnowmap2 $99.65\%$ --- a gap of
+$0.463$\,pp. Here the gap is $0.113$\,pp, a fourfold narrowing: shmap loses
+$0.038$\,pp moving off same-reference truth, while Winnowmap2 loses $0.388$\,pp,
+ten times more. A substantial part of Winnowmap2's apparent advantage on B02 was
+therefore an artefact of simulating against the reference being mapped.
+
+% AUDIT NOTE: RESULTS.md quotes two B02 Containment figures. The density sweep and
+% the -M / rarity tables give 123 984 / 125 000 = 99.187%, which is the r=0.01
+% operating point this experiment matches. The "Where the gap to Winnowmap2
+% actually is" section gives 99.21% with a 0.44 pp / 551-read gap, which is
+% internally consistent with itself but not with those counts. This draft uses
+% 99.187% throughout and derives the gap from it. The discrepancy is unresolved
+% and should be settled before submission; it moves the narrowing ratio between
+% roughly 4x and 4x either way, but the per-mapper deltas differ.
 
 \textbf{minimap2 must be reported plainly, because it does not favour us.} On this
 workload it is the fastest of the four ($3.5\times$ faster than shmap), marginally
