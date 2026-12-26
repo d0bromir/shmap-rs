@@ -16,6 +16,13 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = ROOT / "benchmarks/results/native-compare-6e33e5c"
+# The C++ baseline this archive was built against, pinned rather than read from
+# `current`. `current` moves on every promotion, and when it did the commit
+# assertion below failed: the archived native rows belong to one measurement
+# context and must be compared against C++ rows from that same context, not from
+# whatever was promoted last. Keeping the set under its own version directory
+# means a future promotion cannot change what this archive means.
+CPP_SOURCE = "1.5.0-18d0f83627b5-2026-09-12"
 MODES = ["default", "adaptive", "parsing"]
 METRICS = ["wall_s", "mapping_s", "cpu_s", "peak_rss_kb"]
 
@@ -23,7 +30,7 @@ METRICS = ["wall_s", "mapping_s", "cpu_s", "peak_rss_kb"]
 def cpp_comparison():
     comparisons = []
     for host, arch in [("a2", "x86_64"), ("galaxy", "aarch64")]:
-        source = ROOT / f"benchmarks/results/suite-1.0/{arch}/current"
+        source = ROOT / f"benchmarks/results/suite-1.0/{arch}/{CPP_SOURCE}"
         manifest = json.loads((source / "manifest.json").read_text())
         native = json.loads((ARCHIVE / host / "report.json").read_text())
         assert manifest["host"] == host

@@ -26,7 +26,11 @@ fn pack_anchor(tpos: RPos, seed_num: QPos, codir: i32) -> u64 {
 
 #[inline(always)]
 fn unpack_anchor(a: u64) -> (RPos, QPos, i32) {
-    ((a >> 32) as RPos, ((a & 0xffff_ffff) >> 1) as QPos, if a & 1 == 1 { 1 } else { -1 })
+    (
+        (a >> 32) as RPos,
+        ((a & 0xffff_ffff) >> 1) as QPos,
+        if a & 1 == 1 { 1 } else { -1 },
+    )
 }
 
 /// Per-read memo of [`SHMapper::find_best_mapping`] results across the two
