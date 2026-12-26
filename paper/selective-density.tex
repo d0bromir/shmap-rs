@@ -88,8 +88,9 @@ weighting, and rarity tie-breaking --- each degrade accuracy monotonically,
 while raising the sampling rate from $0.01$ to $0.10$ recovers essentially all
 of the accuracy gap to a state-of-the-art repeat-aware mapper, at roughly
 $15\times$ its speed. % src: RESULTS.md 8, density sweep
-Global densification is expensive: it costs $7\times$ peak memory and
-$6.6\times$ wall time to repair errors concentrated in $6.3\%$ of the genome.
+Global densification is expensive: on real HiFi reads it costs $7\times$ peak
+memory and $6.6\times$ wall time to repair errors concentrated in $6.3\%$ of the
+genome.
 We therefore propose \emph{selective sketch density}, a two-pass scheme that
 derives target regions from the mapper's own first-pass mapping confidence ---
 no repeat annotation and no ground truth --- builds a dense secondary index
@@ -101,6 +102,12 @@ independent interventions, reported confidence rose while accuracy fell.
 Finally, we show that mapping near the sensitivity threshold is governed by the
 \emph{distribution} of per-read error rates rather than their mean, with a
 closed-form operating envelope that predicts the observed cliff.
+We also test the circularity inherent in simulating reads from the reference they
+are mapped against: simulating from a different individual and lifting truth
+through an assembly alignment leaves $13.54\%$ of reads with no $1{:}1$
+counterpart, and narrows the apparent advantage of a repeat-aware competitor
+roughly fourfold --- while a standard aligner remains faster and makes no
+confident misplacements, so no speed or accuracy claim against it is supported.
 \end{abstract}
 
 \section{Introduction}
@@ -325,7 +332,7 @@ and the standard GIAB approach, but not alignment-free truth.
 \label{sec:localization}
 
 On B02, Winnowmap2 places $99.65\%$ of reads correctly and \texttt{shmap-rs}
-under Containment places $99.21\%$. % src: RESULTS.md 8, headroom
+under Containment places $99.187\%$. % src: RESULTS.md 8, mapeval overlap criterion
 The errors are not spread across the genome:
 
 \begin{center}
@@ -440,6 +447,19 @@ correct repeat copy. Sweeping the exponent separately rules out miscalibration:
 every exponent from $0.05$ to $2.0$ places fewer satellite reads correctly than
 no tie-breaking at all.
 
+\paragraph{Why rarity is anti-correlated.} A controlled fixture supplies the
+mechanism this sweep could only observe. With near-identical copies in tandem and
+reads drawn from a known copy, a substitution can recreate \emph{another} copy's
+PSV $k$-mer exactly, so sequencing error manufactures false discriminating
+evidence. The fraction of reads carrying at least one discriminating $k$-mer owned
+by a wrong copy rises with copy count --- $0.85\%$ at four copies, $4.05\%$ at
+twenty, $20.65\%$ at a hundred under uniform sampling --- and is \emph{zero} when
+the error rate is zero. Inside an array, rare $k$-mers are therefore enriched for
+error-created false PSVs, and a tie-break that prefers rare support is preferring
+noise. The count still favours the true copy, because true evidence outnumbered
+false by roughly a hundred to one; it is \emph{uniqueness}, not the argmax, that
+error destroys. % src: docs/FINDINGS.md 2, measured on a controlled fixture
+
 \paragraph{Common mechanism.} At $r=0.01$, FracMinHash keeps $1\%$ of $k$-mers
 uniformly at random. PSVs are a small minority of positions inside a repeat
 array, so a $1\%$ sample leaves most reads with none. There is no discriminating
@@ -454,6 +474,33 @@ interventions in a set-overlap mapper at a fixed sparse rate. It does not
 contradict Winnowmap~\cite{jain2020}, which changes \emph{which} $k$-mers are
 sampled and thereby restores uniform density --- a sampling-side change, not a
 scoring-side one, and one that demonstrably improves repeat accuracy.
+
+\paragraph{The obvious sampling-side fix was tried, and fails at genome scale.}
+If the limit is missing information, the natural repair is to guarantee the
+missing evidence is present rather than to sample ten times more of everything.
+We implemented exactly that: an opt-in mode force-retaining copy-discriminating
+$k$-mers --- globally unique $k$-mers lying within $k-1$ of a repetitive one,
+derived from the reference alone with no annotation --- into an otherwise sparse
+sketch, applied to reference and reads alike.
+
+On an isolated synthetic array it works. Correct-copy placement rose from
+$72.05\%$ to $96.70\%$ against $97.85\%$ for global densification: $95.5\%$ of the
+gain at half the per-read sketch, and under indels it \emph{beat} global
+densification. It survived correlated PSVs and a matched-divergence control.
+
+On a real genome it collapses. The criterion forces $1\,544\,644\,203$ $k$-mers on
+HS1 --- about $50\%$ of all windows, a fiftyfold overshoot of the $1\%$ target ---
+at $107$~GB peak RSS and half an hour to an hour of single-threaded preprocessing,
+bit-identically on both architectures. Real genomes have \emph{interspersed}
+repeats, so most unique $k$-mers sit within $24$~bp of a repetitive one and the
+criterion captures half the genome. The fixture's unique flanks hid this.
+
+This bounds the mechanism claim above rather than contradicting it: the limit is
+indeed information, but supplying it selectively is not free, and a criterion
+tuned on an isolated array can fail by fiftyfold at scale. It is also why
+selective density is attractive --- its cost is bounded \emph{by construction},
+because it densifies a region set derived from mapping confidence rather than
+applying a predicate that can degenerate. % src: docs/FINDINGS.md 1
 
 \subsection{Density recovers what scoring could not}
 \label{sec:density}
@@ -682,12 +729,25 @@ repeats is established~\cite{li2021,jain2020,ndiaye2024}, and that errors
 concentrate in satellite sequence is documented~\cite{ekim2023}. We claim
 neither. The contributions are: (i) a quantified demonstration that three
 scoring-side interventions cannot substitute for density in a set-overlap
-mapper, with a mechanistic explanation; (ii) selective sketch density, which
+mapper, with a mechanistic explanation, plus the controlled-fixture mechanism for
+why rarity is anti-correlated and the genome-scale failure of the obvious
+sampling-side repair; (ii) selective sketch density, which
 recovers most of the gain at a fraction of the cost using only first-pass
 confidence to select regions; (iii) the acceptance-rule result, which is
 counter-intuitive and decisive; (iv) the confidence/accuracy decoupling,
-observed three independent times; and (v) the closed-form sensitivity envelope
-and the quantified failure of uniform-error simulation near the threshold.
+observed three independent times; (v) the closed-form sensitivity envelope
+and the quantified failure of uniform-error simulation near the threshold; and
+(vi) the cross-individual measurement, which shows the competitor's apparent
+advantage is partly an artefact of same-reference simulation --- a result about
+the evaluation, not about our implementation.
+
+\paragraph{What this does not establish.} minimap2 is faster than this mapper on
+the cross-individual workload and makes no confident misplacements, so neither a
+speed nor an accuracy claim against it is supported here; the distinctive property
+measured is memory. The selective-density figures themselves remain B02-only and
+from an older binary, and have not been re-measured on lifted truth. Real-read
+accuracy is unmeasured throughout: concordance is agreement with another mapper's
+estimate, not truth.
 
 \paragraph{Relation to weighted sampling.} Winnowmap's weighted minimizers and
 our dense re-indexing are complementary, not competing: one changes which
