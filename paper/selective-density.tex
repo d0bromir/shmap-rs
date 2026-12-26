@@ -112,61 +112,46 @@ confident misplacements, so no speed or accuracy claim against it is supported.
 
 \section{Introduction}
 
-Sketch-based mappers replace base-level alignment with $k$-mer set overlap over
-a sampled subset of the reference. Minimizers~\cite{roberts2004} and
-FracMinHash-style uniform sampling both reduce index size and search cost, at
-the price of discarding evidence. In repetitive sequence --- segmental
-duplications, satellite arrays, rDNA --- that price is paid disproportionately:
-near-identical copies offer little to distinguish them, and a sparse sample may
-retain none of the paralog-specific variants (PSVs) that would.
+Sketch-based mappers replace base-level alignment with $k$-mer set overlap over a
+sampled subset of the reference. Minimizers~\cite{roberts2004} and FracMinHash-style
+sampling cut index size and search cost by discarding evidence. In repeats ---
+segmental duplications, satellite arrays, rDNA --- that price is paid
+disproportionately: near-identical copies offer little to distinguish them, and a
+sparse sample may retain none of the paralog-specific variants (PSVs) that would.
 
-The relationship between sampling density and repeat accuracy is established
-prior work, and we do not claim it as new. Winnowmap~\cite{jain2020} down-weights
-frequent $k$-mers so that minimizer density becomes uniform rather than
-repeat-skewed, reducing mapping error on the human X chromosome and eliminating
-it in the X centromere. Winnowmap2~\cite{jain2022} adds minimal confidently
-alignable substrings to become sensitive to PSVs and tolerant of structural
-variation. minimap2 v2.22~\cite{li2021} explicitly retains \emph{more}
-minimizers than earlier versions, where only low-occurrence ones were kept,
-specifically to address unmapped and misaligned reads in highly repetitive
-regions. The density/ordering/accuracy trade-off is surveyed
-in~\cite{ndiaye2024}. Conversely, sparsification can be beneficial:
-Genome-on-Diet~\cite{alser2025} reduces index density for speed and reports
-improved variation detection. That errors concentrate in satellite and
-centromeric sequence is likewise documented --- mapquik~\cite{ekim2023} reports
-that the overwhelming majority of its unmapped-at-Q60 reads lie there.
+That density helps in repeats is established, and we claim no part of it:
+Winnowmap~\cite{jain2020} reweights frequent $k$-mers to make density uniform,
+Winnowmap2~\cite{jain2022} adds confidently alignable substrings, minimap2
+v2.22~\cite{li2021} deliberately retains more minimizers for repetitive regions,
+and the trade-off is surveyed in~\cite{ndiaye2024}. Sparsification can also help
+\cite{alser2025}. That errors concentrate in satellite sequence is likewise
+documented \cite{ekim2023}.
 
-What is not established, and what this paper addresses, is narrower:
+Three narrower questions are open, and they are what this paper answers.
 
 \begin{enumerate}
-\item \textbf{Whether scoring-side interventions can substitute for density} in
-  a mapper that scores by $k$-mer set overlap rather than by chaining. The
-  obvious analogue of weighted minimizer sampling is to blacklist, weight, or
-  tie-break on $k$-mer rarity. We implemented all three and measured all three
-  against truth. All three fail, monotonically, and for a common mechanistic
-  reason (\S\ref{sec:scoring}).
-\item \textbf{Whether density must be paid for genome-wide.} It need not be. We
-  describe a two-pass scheme that selects regions from the mapper's own
-  uncertainty, densifies only those, and re-maps only ambiguous reads
-  (\S\ref{sec:selective}). To our knowledge this specific combination ---
-  confidence-derived regions, a dense secondary index restricted to them, and
-  selective re-mapping --- has not been published as a method. Adjacent work
-  exists: minimap2's two-pass mode discovers splice junctions rather than
-  regions, and partitioned reference indexes~\cite{gamaarachchi2019} address
-  memory rather than density.
-\item \textbf{A recurring evaluation trap.} Three separate interventions raised
-  reported confidence while lowering accuracy. Tuning any of them on confidence
-  would have looked like a success (\S\ref{sec:trap}).
+\item \textbf{Can scoring substitute for density} in a mapper that scores by set
+  overlap rather than chaining? The natural analogue of weighted sampling is to
+  blacklist, weight, or tie-break on $k$-mer rarity. We measured all three against
+  truth. All three fail monotonically, for one mechanistic reason
+  (\S\ref{sec:scoring}).
+\item \textbf{Must density be paid for genome-wide?} No. We select regions from the
+  mapper's own uncertainty, densify only those, and re-map only ambiguous reads
+  (\S\ref{sec:selective}). This combination appears unpublished; minimap2's
+  two-pass mode finds splice junctions rather than regions, and partitioned
+  indexes~\cite{gamaarachchi2019} address memory rather than density.
+\item \textbf{A recurring evaluation trap.} Three interventions raised reported
+  confidence while lowering accuracy. Tuning on confidence would have looked like
+  success (\S\ref{sec:trap}).
 \end{enumerate}
 
-We additionally report a sensitivity result with practical consequences for
-simulation-based evaluation: near the threshold, the mean per-read error rate is
-close to uninformative, and realistic spread accounts for essentially the whole
-distance between a uniform-error simulation and real data (\S\ref{sec:errors}).
-Error-rate heterogeneity is already recognised as a realism dimension by
-context-aware simulators~\cite{wick2019,hu2026}; our contribution is the
-quantified cliff and its closed-form envelope, not the observation that
-heterogeneity matters.
+We also quantify a sensitivity result: near the threshold the mean per-read error
+rate is nearly uninformative, and realistic spread accounts for essentially the
+whole gap between uniform-error simulation and real data (\S\ref{sec:errors}).
+Heterogeneity is already recognised as a realism dimension
+\cite{wick2019,hu2026}; the contribution is the cliff and its closed-form envelope.
+Finally, \S\ref{sec:xind} tests whether any of this survives truth from a different
+individual.
 
 \paragraph{Instrument.} All measurements use \texttt{shmap-rs}, a Rust
 implementation of the seed-heuristic sketch mapper of
@@ -245,86 +230,6 @@ its published alignment-based claims.
 
 Error-tolerance sweeps use $20\,000$ reads of $24$\,kb per profile
 (\texttt{simulate/sweep\_error\_rates.py}), scored against known truth.
-
-\todoexp{One gap remains before submission: \textbf{replication on published
-mappers}. The density-versus-scoring comparison should be repeated by sweeping
-minimizer window size on minimap2 and Winnowmap2, so the central claim does not rest
-on a single unpublished-algorithm instrument. The harness already supports this ---
-\texttt{[external.*]} blocks are command-templated and
-\texttt{selective\_density.py} is mapper-agnostic --- but the runs have not been
-made. No number is reported for them here. The minimap2 baseline itself is now
-measured on cross-individual truth (below); what is missing is the density sweep on
-it, not the baseline.}
-
-\paragraph{Cross-individual truth (measured).} The circularity objection to B02 ---
-reads simulated from the reference they are mapped against --- is now addressed
-directly. Reads of $24$\,kb at B02's error profile were simulated from both HG002
-Q100 haplotypes, their origins projected onto CHM13 through an assembly-to-assembly
-alignment, and mapped against CHM13. Projection follows the rules established for
-HG002$\to$GRCh38 in the CERTA project, reimplemented for single-end long reads:
-both ends in one alignment record, projected span within $50$ bases of the read's,
-an end inside an insertion snapped inward at most $10$ bases. A read failing any
-of these has no linear truth.
-
-Of $124\,354$ simulated reads, $107\,506$ ($86.45\%$) carry a lifted truth and
-$16\,840$ ($13.54\%$) have no $1{:}1$ CHM13 counterpart --- a structural variant,
-sequence absent from CHM13, or an alignment break. The two haplotypes agree within
-$0.16$\,pp, and failures concentrate on chr9, chr1, chr2, chr6 and chr7:
-heterochromatin, segmental duplications and the MHC. Those reads are unplaceable by
-any mapper and are reported rather than counted as failures.
-
-Over the labelled reads, at the paper parameters and $32$ threads:
-
-\begin{center}
-\begin{tabular}{lrrrr}
-\toprule
-mapper & correct & wrong at mapq $60$ & wall & peak RSS \\
-\midrule
-shmap, Containment & $99.149\%$ & $70$ & $402$\,s & $\mathbf{2.62}$\,GB \\
-shmap, Jaccard     & $99.101\%$ & $137$ & $397$\,s & $2.51$\,GB \\
-Winnowmap2         & $99.262\%$ & $452$ & $530$\,s & $8.86$\,GB \\
-minimap2           & $99.266\%$ & $\mathbf{0}$ & $\mathbf{114}$\,s & $8.15$\,GB \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The comparison that matters is against B02 at the same operating point
-($r=0.01$) and under the same scoring rule. On the mapeval overlap criterion
-(intersection over union $>0.1$), shmap scores $123\,984/125\,000 = 99.187\%$ and
-Winnowmap2 $124\,559/125\,000 = 99.647\%$ --- a gap of $575$ reads, $0.46$\,pp.
-Here the gap is $0.113$\,pp, a fourfold narrowing: shmap loses $0.038$\,pp moving
-off same-reference truth, while Winnowmap2 loses $0.385$\,pp, ten times more. A
-substantial part of Winnowmap2's apparent advantage on B02 was therefore an
-artefact of simulating against the reference being mapped.
-
-% RESOLVED 2026-12-26. RESULTS.md quotes two B02 Containment figures because
-% validate_paf.py reports TWO criteria side by side: "endpoint" (an endpoint
-% within one read length -- this repo's original rule) gives 124,008 = 99.2064%,
-% and "mapeval overlap" (intersection/union > 0.1) gives 123,984 = 99.1872%.
-% Verified by scoring the same retained PAF both ways. Winnowmap2 with one primary
-% record per read is 124,559 = 99.6472% under BOTH criteria, so the headroom
-% section's 0.44 pp / 551-read gap is the endpoint rule applied consistently, and
-% the tables' 99.187% is the mapeval rule. Neither is wrong; they answer different
-% questions. This draft uses mapeval throughout, because validate_paf.py's own
-% comment says that is the column to quote against published numbers, and because
-% the cross-individual experiment scores on the same rule.
-
-\textbf{minimap2 must be reported plainly, because it does not favour us.} On this
-workload it is the fastest of the four ($3.5\times$ faster than shmap), marginally
-the most accurate, and makes \emph{no} confident misplacements at all --- it is
-more conservative with mapq, reporting $102\,680$ reads at $60$ against Winnowmap2's
-$106\,752$. shmap's distinctive property here is \textbf{memory}: $2.62$\,GB against
-minimap2's $8.15$\,GB and Winnowmap2's $8.86$\,GB, roughly a threefold advantage,
-which is the property the read-sized accumulator buys. Neither a speed nor an
-accuracy claim against minimap2 is supported by this experiment, and none is made.
-shmap does make $6.5\times$ fewer confident misplacements than Winnowmap2, which is
-a real difference against that tool specifically.
-
-Two caveats bound this. It is not a paired comparison: B02 uses $125\,000$ reads
-simulated from CHM13, this $107\,506$ from HG002, so the difference is indicative
-rather than a controlled before/after on one read set. And the liftover is itself
-an alignment --- assembly-to-assembly, far more reliable than read-to-reference
-and the standard GIAB approach, but not alignment-free truth.
 
 \section{Results}
 
@@ -722,81 +627,124 @@ it cannot resolve, not by misplacing them --- consistent with
 \S\ref{sec:localization}, where every satellite misplacement already carries
 $\mathrm{mapq}=0$.
 
+\subsection{Does the accuracy survive a different individual?}
+\label{sec:xind}
+
+The circularity objection to B02 ---
+reads simulated from the reference they are mapped against --- is now addressed
+directly. Reads of $24$\,kb at B02's error profile were simulated from both HG002
+Q100 haplotypes, their origins projected onto CHM13 through an assembly-to-assembly
+alignment, and mapped against CHM13. Projection follows the rules established for
+HG002$\to$GRCh38 in the CERTA project, reimplemented for single-end long reads:
+both ends in one alignment record, projected span within $50$ bases of the read's,
+an end inside an insertion snapped inward at most $10$ bases. A read failing any
+of these has no linear truth.
+
+Of $124\,354$ simulated reads, $107\,506$ ($86.45\%$) carry a lifted truth and
+$16\,840$ ($13.54\%$) have no $1{:}1$ CHM13 counterpart --- a structural variant,
+sequence absent from CHM13, or an alignment break. The two haplotypes agree within
+$0.16$\,pp, and failures concentrate on chr9, chr1, chr2, chr6 and chr7:
+heterochromatin, segmental duplications and the MHC. Those reads are unplaceable by
+any mapper and are reported rather than counted as failures.
+
+Over the labelled reads, at the paper parameters and $32$ threads:
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+mapper & correct & wrong at mapq $60$ & wall & peak RSS \\
+\midrule
+shmap, Containment & $99.149\%$ & $70$ & $402$\,s & $\mathbf{2.62}$\,GB \\
+shmap, Jaccard     & $99.101\%$ & $137$ & $397$\,s & $2.51$\,GB \\
+Winnowmap2         & $99.262\%$ & $452$ & $530$\,s & $8.86$\,GB \\
+minimap2           & $99.266\%$ & $\mathbf{0}$ & $\mathbf{114}$\,s & $8.15$\,GB \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The comparison that matters is against B02 at the same operating point
+($r=0.01$) and under the same scoring rule. On the mapeval overlap criterion
+(intersection over union $>0.1$), shmap scores $123\,984/125\,000 = 99.187\%$ and
+Winnowmap2 $124\,559/125\,000 = 99.647\%$ --- a gap of $575$ reads, $0.46$\,pp.
+Here the gap is $0.113$\,pp, a fourfold narrowing: shmap loses $0.038$\,pp moving
+off same-reference truth, while Winnowmap2 loses $0.385$\,pp, ten times more. A
+substantial part of Winnowmap2's apparent advantage on B02 was therefore an
+artefact of simulating against the reference being mapped.
+
+% RESOLVED 2026-12-26. RESULTS.md quotes two B02 Containment figures because
+% validate_paf.py reports TWO criteria side by side: "endpoint" (an endpoint
+% within one read length -- this repo's original rule) gives 124,008 = 99.2064%,
+% and "mapeval overlap" (intersection/union > 0.1) gives 123,984 = 99.1872%.
+% Verified by scoring the same retained PAF both ways. Winnowmap2 with one primary
+% record per read is 124,559 = 99.6472% under BOTH criteria, so the headroom
+% section's 0.44 pp / 551-read gap is the endpoint rule applied consistently, and
+% the tables' 99.187% is the mapeval rule. Neither is wrong; they answer different
+% questions. This draft uses mapeval throughout, because validate_paf.py's own
+% comment says that is the column to quote against published numbers, and because
+% the cross-individual experiment scores on the same rule.
+
+\textbf{minimap2 must be reported plainly, because it does not favour us.} On this
+workload it is the fastest of the four ($3.5\times$ faster than shmap), marginally
+the most accurate, and makes \emph{no} confident misplacements at all --- it is
+more conservative with mapq, reporting $102\,680$ reads at $60$ against Winnowmap2's
+$106\,752$. shmap's distinctive property here is \textbf{memory}: $2.62$\,GB against
+minimap2's $8.15$\,GB and Winnowmap2's $8.86$\,GB, roughly a threefold advantage,
+which is the property the read-sized accumulator buys. Neither a speed nor an
+accuracy claim against minimap2 is supported by this experiment, and none is made.
+shmap does make $6.5\times$ fewer confident misplacements than Winnowmap2, which is
+a real difference against that tool specifically.
+
+Two caveats bound this. It is not a paired comparison: B02 uses $125\,000$ reads
+simulated from CHM13, this $107\,506$ from HG002, so the difference is indicative
+rather than a controlled before/after on one read set. And the liftover is itself
+an alignment --- assembly-to-assembly, far more reliable than read-to-reference
+and the standard GIAB approach, but not alignment-free truth.
+
 \section{Discussion}
 
-\paragraph{What is and is not new.} That denser sampling improves mapping in
-repeats is established~\cite{li2021,jain2020,ndiaye2024}, and that errors
-concentrate in satellite sequence is documented~\cite{ekim2023}. We claim
-neither. The contributions are: (i) a quantified demonstration that three
-scoring-side interventions cannot substitute for density in a set-overlap
-mapper, with a mechanistic explanation, plus the controlled-fixture mechanism for
-why rarity is anti-correlated and the genome-scale failure of the obvious
-sampling-side repair; (ii) selective sketch density, which
-recovers most of the gain at a fraction of the cost using only first-pass
-confidence to select regions; (iii) the acceptance-rule result, which is
-counter-intuitive and decisive; (iv) the confidence/accuracy decoupling,
-observed three independent times; (v) the closed-form sensitivity envelope
-and the quantified failure of uniform-error simulation near the threshold; and
-(vi) the cross-individual measurement, which shows the competitor's apparent
-advantage is partly an artefact of same-reference simulation --- a result about
-the evaluation, not about our implementation.
+The contributions are the three scoring-side negatives with their mechanism, the
+genome-scale failure of the obvious sampling-side repair, selective density and its
+acceptance rule, the confidence/accuracy decoupling, the sensitivity envelope, and
+the cross-individual check. The last is a result about \emph{evaluation}: a
+competitor's apparent advantage is partly an artefact of simulating against the
+reference being mapped. Density helping in repeats, and errors concentrating in
+satellite sequence, are both established \cite{li2021,jain2020,ndiaye2024,ekim2023}
+and claimed by neither.
 
-\paragraph{What this does not establish.} minimap2 is faster than this mapper on
-the cross-individual workload and makes no confident misplacements, so neither a
-speed nor an accuracy claim against it is supported here; the distinctive property
-measured is memory. The selective-density figures themselves remain B02-only and
-from an older binary, and have not been re-measured on lifted truth. Real-read
-accuracy is unmeasured throughout: concordance is agreement with another mapper's
-estimate, not truth.
+Selective density and weighted sampling are complementary --- one changes which
+$k$-mers are sampled, the other how many where it matters. Whether the gains compose
+is untested, and we claim no composition.
 
-\paragraph{Relation to weighted sampling.} Winnowmap's weighted minimizers and
-our dense re-indexing are complementary, not competing: one changes which
-$k$-mers are sampled to make density uniform, the other changes how many are
-sampled where it matters. A natural extension is to apply selective density to
-a weighted-sampling mapper, which would test whether the two gains compose. We have
-not measured that, and claim no composition.
-
-\paragraph{Limitations.} Stated plainly, because every figure above is bounded
-by at least one of them.
+\paragraph{Limitations.} Every figure above is bounded by at least one of these.
 
 \begin{itemize}
-\item \textbf{Accuracy now rests on two datasets, not one.} B02 is simulated from
-  the reference it is mapped against, with $0.498\%$ substitutions and no indels:
-  no structural variation, no heterozygosity, no cross-individual divergence. The
-  cross-individual experiment above removes that circularity for the mapper as a
-  whole, but the \emph{selective-density} figures in this paper are still B02-only
-  and have not been re-measured on lifted truth. Accuracy on real reads remains
-  unmeasured, because no truth exists for real reads; concordance is agreement
-  with another mapper's estimate. Both experiments use one error profile, so
-  behaviour at higher error or under an ONT profile is untested here.
-\item \textbf{Statistical power.} The subject is measured once per
-  configuration; the reference gets median-of-three. No confidence intervals are
-  computed. Measured per-row variance on the host reaches $\pm10\%$: two runs of
-  behaviourally identical code differed by $+11.6\%$ on one thread count while
-  aggregates stayed within $\pm2.8\%$. Differences below ${\sim}10\%$ on a single
-  row should be treated as unmeasured.
-\item \textbf{The selective-density numbers are from an older build}
-  (\texttt{1.3.1} at \texttt{988c678}), not the current release, and are produced
-  by an external driver rather than an in-mapper feature. The in-mapper memory
-  figure is an estimate from two sequential passes.
-\item \textbf{Scope.} One host, one reference (T2T-CHM13), one species; read
-  lengths ${\sim}12.8$\,kb and $23$--$24$\,kb; warm cache throughout, so
-  cold-start I/O is never measured.
-\item \textbf{External comparisons are not reproductions.} Winnowmap2 runs in
-  PAF mode without base-level alignment; its published accuracy claims concern
-  alignments. Neither external mapper was tuned for these datasets.
-\item \textbf{The parameter-set discrepancy (P1) is unresolved}, and the central
-  result concerns the sampling rate. The sweep is reported in full so the
-  conclusion does not depend on which operating point is authoritative, but the
-  question must be settled.
+\item \textbf{Truth.} B02 is simulated from the reference it is mapped against, so
+  it carries no structural variation or cross-individual divergence.
+  \S\ref{sec:xind} removes that circularity for the mapper as a whole, but the
+  selective-density figures are still B02-only. Real-read accuracy is unmeasured
+  anywhere: concordance is agreement with another mapper's estimate.
+\item \textbf{Power.} The subject is measured once per configuration, the reference
+  median-of-three; no confidence intervals. Per-row variance reaches $\pm10\%$ ---
+  two runs of behaviourally identical code differed by $+11.6\%$ on one thread count
+  while aggregates stayed within $\pm2.8\%$. Treat single-row differences below
+  ${\sim}10\%$ as unmeasured.
+\item \textbf{Build.} The selective-density numbers come from \texttt{1.3.1}
+  (\texttt{988c678}), not the current release, via an external driver; the in-mapper
+  memory figure is estimated from two sequential passes.
+\item \textbf{Scope.} One reference (T2T-CHM13), one species, reads of
+  ${\sim}12.8$ and $23$--$24$\,kb, one error profile, warm cache throughout.
+\item \textbf{Comparisons are not reproductions.} Winnowmap2 runs in PAF mode
+  without base-level alignment, while its published claims concern alignments;
+  neither external mapper was tuned for these datasets. And minimap2 is faster with
+  no confident misplacements, so no speed or accuracy claim against it is supported
+  --- the property measured here is memory.
+\item \textbf{Parameters.} Which operating point the upstream authors intend is
+  open (P1). The full sweep is reported so the conclusion does not depend on it.
 \end{itemize}
 
-\paragraph{Practical recommendation.} Selective density is a cheap, annotation-free
-way to buy most of the accuracy of a dense pass. The cross-individual check now
-exists and shows the mapper's accuracy is not an artefact of same-reference
-simulation, but the selective-density figures themselves are still B02-only:
-re-measuring them on lifted truth, and replicating the density-versus-scoring
-comparison on published mappers, remain prerequisites rather than optional extras.
+Selective density is a cheap, annotation-free way to buy most of a dense pass's
+accuracy. Adopting it needs the selective-density figures re-measured on lifted
+truth and on the current build.
 
 \section{Availability}
 
