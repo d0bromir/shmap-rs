@@ -32,9 +32,9 @@ identifiers:
     description: Concept DOI, always resolving to the latest archived version.
   - type: doi
     value: 10.5281/zenodo.25654896
-    description: DOI of the 2.1.1 archive.
+    description: DOI of the 2.1.1 archive (superseded; the concept DOI resolves to the latest).
 license: MPL-2.0
-version: 2.1.1
+version: 2.1.2
 date-released: 2026-12-26
 abstract: >-
   A Rust port of shmap, a sketch-based long-read mapper that
