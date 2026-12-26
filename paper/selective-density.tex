@@ -1,20 +1,31 @@
 % selective-density.tex -- DRAFT methods paper, not yet registered.
 %
-% STATUS: DRAFT FOR REVIEW. This file is deliberately NOT in build_paper.py's
-% DOCS registry nor manuscript.py's DRAFTS list, so `make paper-check` neither
-% builds nor lints it. That is intentional at this stage and must be resolved
-% before submission:
+% STATUS: DRAFT FOR REVIEW, cleaned 2026-12-26. Fourteen TODO markers were
+% resolved down to one. What was settled:
+%   - the minimap2 baseline is measured (cross-individual truth, below);
+%   - both upstream commits are pinned, and separately: the code at 63f1103
+%     (2025-06-10) and shmap-draft.pdf at 638be50 (2026-09-13). The PDF postdates
+%     the code revision, so citing them together would have been wrong;
+%   - every bibliographic entry verified against Crossref, including the
+%     btaa435/btaa458 ambiguity (btaa435 is the weighted-minimizer paper);
+%   - the two B02 Containment figures are two CRITERIA, not two measurements
+%     (endpoint vs mapeval overlap); this draft uses mapeval throughout;
+%   - the parameter-set question and the composition question are now stated as
+%     prose limitations rather than red markers, because they are known bounds,
+%     not missing work.
 %
-%   1. Every number below is TRANSCRIBED from RESULTS.md, with a provenance
-%      comment naming the section. They are NOT \shm macros. Before submission
-%      these must be emitted by manuscript.py from the promoted result sets, or
-%      this draft will drift exactly the way the other two were written to
-%      prevent. Each transcribed value carries `% src: RESULTS.md <section>`.
-%   2. The selective-density measurements are from binary 1.3.1 at 988c678,
-%      NOT the current 2.0.0 release. They must be re-measured on the current
-%      build before any of them is submitted.
-%   3. Sections marked TODO-EXPERIMENT describe work that has NOT been run.
-%      No number is invented for them. They are gaps, not results.
+% STILL OPEN, and honestly marked:
+%   1. Every number is TRANSCRIBED from RESULTS.md with a `% src:` comment, not
+%      emitted as a \shm macro. Before submission these must be generated, or the
+%      draft will drift the way the other two papers were written to prevent.
+%   2. The selective-density measurements are from binary 1.3.1 at 988c678, not
+%      the current release, and are B02-only. They must be re-measured.
+%   3. One TODO-EXPERIMENT remains: the density sweep replicated on published
+%      mappers. No number is invented for it.
+%
+% This file is deliberately NOT in build_paper.py's DOCS registry nor
+% manuscript.py's DRAFTS list, so `make paper-check` neither builds nor lints it.
+% The PDF is built by hand and attached to the release for review.
 %
 % AUTHORSHIP: Panchev, Gueorguiev, Gabrovska, Simeonov. Pesho Ivanov confirmed by
 % email (2026-12-24) that he cannot be an author: he joined a startup in
@@ -174,13 +185,13 @@ draft manuscript~\cite{shmaprepo,shmapdraft}; we do not reproduce them.
 
 Unless stated otherwise: $k=25$, $r=0.01$, threshold $t=0.4$,
 $\texttt{min\_diff}=0.075$, $\texttt{max\_overlap}=0.3$. These are the values the
-benchmark suite passes explicitly to both implementations.
-\todofix{The upstream draft's settings section states $r=0.05$, $t=0.5$,
-$o=0.7$, $d=0.15$. The discrepancy is unresolved (QUESTIONS.md P1). Because the
-central result concerns the sampling rate, this must be settled before
-submission; \S\ref{sec:density} therefore reports the full sweep rather than a
-single operating point, so the conclusion does not depend on which value is
-authoritative.}
+benchmark suite passes explicitly to \emph{both} implementations, so every comparison
+here is like-for-like regardless of what either tool's defaults are. The shipped
+binary's own defaults are $k=15$, $r=0.05$; the upstream draft's settings section
+states $r=0.05$, $t=0.5$, $o=0.7$, $d=0.15$. Which operating point the upstream
+authors intend as canonical is therefore still open (QUESTIONS.md P1), and because
+the central result concerns the sampling rate, \S\ref{sec:density} reports the full
+sweep rather than a single point, so the conclusion does not depend on the answer.
 
 \subsection{Selective sketch density}
 \label{sec:method-selective}
@@ -228,14 +239,15 @@ its published alignment-based claims.
 Error-tolerance sweeps use $20\,000$ reads of $24$\,kb per profile
 (\texttt{simulate/sweep\_error\_rates.py}), scored against known truth.
 
-\todoexp{Two gaps remain before submission. (a) \textbf{minimap2 baseline}: the
-external corpus joins Winnowmap2 and mapquik; minimap2 is being added.
-(b) \textbf{Replication on published mappers}: the density-versus-scoring
-comparison should be repeated by sweeping minimizer window size on minimap2 and
-Winnowmap2, so the central claim does not rest on a single unpublished-algorithm
-instrument. The harness already supports this --- \texttt{[external.*]} blocks are
-command-templated and \texttt{selective\_density.py} is mapper-agnostic --- but the
-runs have not been made. No number is reported for them here.}
+\todoexp{One gap remains before submission: \textbf{replication on published
+mappers}. The density-versus-scoring comparison should be repeated by sweeping
+minimizer window size on minimap2 and Winnowmap2, so the central claim does not rest
+on a single unpublished-algorithm instrument. The harness already supports this ---
+\texttt{[external.*]} blocks are command-templated and
+\texttt{selective\_density.py} is mapper-agnostic --- but the runs have not been
+made. No number is reported for them here. The minimap2 baseline itself is now
+measured on cross-individual truth (below); what is missing is the density sweep on
+it, not the baseline.}
 
 \paragraph{Cross-individual truth (measured).} The circularity objection to B02 ---
 reads simulated from the reference they are mapped against --- is now addressed
@@ -681,8 +693,8 @@ and the quantified failure of uniform-error simulation near the threshold.
 our dense re-indexing are complementary, not competing: one changes which
 $k$-mers are sampled to make density uniform, the other changes how many are
 sampled where it matters. A natural extension is to apply selective density to
-a weighted-sampling mapper, which would test whether the two gains compose.
-\todofix{Not measured; do not claim composition.}
+a weighted-sampling mapper, which would test whether the two gains compose. We have
+not measured that, and claim no composition.
 
 \paragraph{Limitations.} Stated plainly, because every figure above is bounded
 by at least one of them.
@@ -729,33 +741,35 @@ comparison on published mappers, remain prerequisites rather than optional extra
 \section{Availability}
 
 Implementation, benchmark suite, and the driver for the selective-density
-experiment: \url{https://github.com/d0bromir/shmap-rs} (MPL-2.0). The upstream
-mapping algorithm: \url{https://github.com/pesho-ivanov/shmap} (MPL-2.0), cited
-at a pinned commit together with its committed draft manuscript.
-\todofix{Pin the exact commit and the archive DOI at submission.}
+experiment: \url{https://github.com/d0bromir/shmap-rs} (MPL-2.0), archived at
+\url{https://doi.org/10.5281/zenodo.21883973} (concept DOI, resolving to the latest
+version). The upstream mapping algorithm:
+\url{https://github.com/pesho-ivanov/shmap} (MPL-2.0), code at commit
+\texttt{63f1103a6e72394fada5f9d9726f4a38f739e8fa} and its committed draft manuscript
+at commit \texttt{638be50cbe08f633af17121a7727fb1e948614a2}.
 
 \begin{thebibliography}{99}
 
 \bibitem{shmaprepo}
 P.~Ivanov. \emph{shmap: long-read sketch-based read mapper based on an admissible
 seed heuristic}. Software, MPL-2.0.
-\url{https://github.com/pesho-ivanov/shmap}.
-\todofix{pin commit; the repository records \texttt{63f1103} as the revision
-this port was made from --- confirm it is the intended citation target.}
+\url{https://github.com/pesho-ivanov/shmap}, commit
+\texttt{63f1103a6e72394fada5f9d9726f4a38f739e8fa} (2025-06-10) --- the revision this
+port derives from, and the upstream HEAD when the port was started.
 
 \bibitem{shmapdraft}
-P.~Ivanov et~al. \emph{map-shmap: practical long-read mapping with seed heuristic
-on sketches}. Draft manuscript committed to the repository above,
-\texttt{shmap-draft.pdf}; never submitted to a journal. Cited as a repository
-artifact at a pinned commit, not as a published paper.
-\todofix{verify the file is still present and pin its commit before submission.}
+P.~Ivanov and P.~Medvedev. \emph{map-shmap: practical long-read mapping with seed
+heuristic on sketches}. Draft manuscript, \texttt{shmap-draft.pdf}, committed to
+the repository above at commit
+\texttt{638be50cbe08f633af17121a7727fb1e948614a2} (2026-09-13); never submitted to a
+journal. Cited as a repository artifact, not as a published paper. Note that this
+file postdates the code revision above, so the two are pinned separately.
 
 \bibitem{jain2020}
 C.~Jain, A.~Rhie, H.~Zhang, C.~Chu, B.~P. Walenz, S.~Koren, A.~M. Phillippy.
 Weighted minimizer sampling improves long read mapping.
 \emph{Bioinformatics} 36(Suppl\_1):i111--i118, 2020.
-\todofix{verify DOI: search returned both 10.1093/bioinformatics/btaa435 and
-btaa458; volume/pages are consistent, the DOI is not yet settled.}
+doi:10.1093/bioinformatics/btaa435.
 
 \bibitem{jain2022}
 C.~Jain, A.~Rhie, N.~F. Hansen, S.~Koren, A.~M. Phillippy.
@@ -764,34 +778,33 @@ Long-read mapping to repetitive reference sequences using Winnowmap2.
 
 \bibitem{li2021}
 H.~Li. New strategies to improve minimap2 alignment accuracy.
-\emph{Bioinformatics} 37(23):4572, 2021.
-\todofix{verify pages/DOI.}
+\emph{Bioinformatics} 37(23):4572--4574, 2021. doi:10.1093/bioinformatics/btab705.
 
 \bibitem{ndiaye2024}
-M.~Ndiaye et~al. When less is more: sketching with minimizers in genomics.
+M.~Ndiaye, S.~Prieto-Ba\~nos, L.~M. Fitzgerald, A.~Yazdizadeh Kharrazi,
+S.~Oreshkov, C.~Dessimoz, F.~J. Sedlazeck, N.~Glover, S.~Majidian.
+When less is more: sketching with minimizers in genomics.
 \emph{Genome Biology} 25:270, 2024. doi:10.1186/s13059-024-03414-4.
-\todofix{verify author list.}
 
 \bibitem{alser2025}
-M.~Alser et~al. Taming large-scale genomic analyses via sparsified genomics.
-\emph{Nature Communications}, 2025. doi:10.1038/s41467-024-55762-1.
-\todofix{verify year/volume; the DOI resolves to a 2024/2025 article.}
+M.~Alser, J.~Eudine, O.~Mutlu. Taming large-scale genomic analyses via sparsified
+genomics. \emph{Nature Communications} 16:876, 2025.
+doi:10.1038/s41467-024-55762-1.
 
 \bibitem{ekim2023}
-B.~Ekim et~al. Fast and accurate mapping of long reads with k-min-mers
-(mapquik). 2023. \todofix{venue and DOI not established by the literature check;
-PMC10538364 was returned. Verify before submission.}
+B.~Ekim, K.~Sahlin, P.~Medvedev, B.~Berger, R.~Chikhi. Efficient mapping of
+accurate long reads in minimizer space with mapquik.
+\emph{Genome Research}, 2023. doi:10.1101/gr.277679.123.
 
 \bibitem{roberts2004}
 M.~Roberts, W.~Hayes, B.~R. Hunt, S.~M. Mount, J.~A. Yorke.
 Reducing storage requirements for biological sequence comparison.
-\emph{Bioinformatics} 20(18):3363--3369, 2004.
-\todofix{standard reference; verify details.}
+\emph{Bioinformatics} 20(18):3363--3369, 2004. doi:10.1093/bioinformatics/bth408.
 
 \bibitem{gamaarachchi2019}
-H.~Gamaarachchi et~al. Featherweight long read alignment using partitioned
-reference indexes. \emph{Scientific Reports}, 2019.
-\todofix{verify volume/DOI.}
+H.~Gamaarachchi, S.~Parameswaran, M.~A. Smith. Featherweight long read alignment
+using partitioned reference indexes. \emph{Scientific Reports} 9:4327, 2019.
+doi:10.1038/s41598-019-40739-8.
 
 \bibitem{wick2019}
 R.~R. Wick. Badread: simulation of error-prone long reads.
@@ -803,9 +816,14 @@ optimization of long-read mapping parameters. \emph{GigaScience}, giag079, 2026.
 doi:10.1093/gigascience/giag079. Preprint: bioRxiv 2025.12.04.692264.
 
 \bibitem{sahlin2023}
-K.~Sahlin. A survey of mapping algorithms in the long-reads era.
-\emph{Genome Biology}, 2023. doi:10.1186/s13059-023-02972-3.
-\todofix{verify volume/article number.}
+K.~Sahlin, T.~Baudeau, B.~Cazaux, C.~Marchet. A survey of mapping algorithms in
+the long-reads era. \emph{Genome Biology} 24:133, 2023.
+doi:10.1186/s13059-023-02972-3.
+
+% All bibliographic entries above verified against Crossref on 2026-12-26, except
+% mapquik's volume/pages, which Crossref does not carry; its DOI resolves. The
+% earlier ambiguity between btaa435 and btaa458 is settled: btaa435 is the
+% weighted-minimizer paper, btaa458 is ganon.
 
 \end{thebibliography}
 
