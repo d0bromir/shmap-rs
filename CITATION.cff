@@ -34,7 +34,7 @@ identifiers:
       version-specific DOI is deliberately not listed: it would be superseded
       by the next release.
 license: MPL-2.0
-version: 2.1.3
+version: 2.1.4
 date-released: 2026-12-26
 abstract: >-
   A Rust port of shmap, a sketch-based long-read mapper that
