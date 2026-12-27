@@ -4,7 +4,7 @@ A Rust port of [`shmap`](https://github.com/pesho-ivanov/shmap) — a sketch-bas
 that locates a read by k-mer set overlap rather than by alignment. The mapping algorithm is
 Ivanov and Medvedev's; this port adds threading, a read-sized accumulator and compact indexes.
 
-**Version 2.1.4** ([release](https://github.com/d0bromir/shmap-rs/releases/tag/2.1.4),
+**Version 2.1.5** ([release](https://github.com/d0bromir/shmap-rs/releases/tag/2.1.5),
 [archive](https://doi.org/10.5281/zenodo.21883973)). One supported mode: the original mapper.
 The experimental adaptive placement path was retired after failing accuracy qualification.
 
