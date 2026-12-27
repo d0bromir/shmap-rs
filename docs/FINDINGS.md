@@ -243,6 +243,39 @@ so deriving the haplotype from the contig name mislabels reads and collides keys
 it silently dropped 3,470 of 107,506 truth rows. Take the haplotype from the source
 file, and assert the loaded count equals the summed truth rows.
 
+### Replication on published mappers (2026-12-27)
+
+The density effect is not shmap-specific. Sweeping the minimizer window on minimap2
+and Winnowmap2 over a 50,000-read B02 subset, one primary record per read, mapeval:
+
+| w | density | minimap2 | Winnowmap2 | wm wrong_q60 |
+|---:|---:|---:|---:|---:|
+| 5 | 33.3% | 99.538% | 99.618% | 0 |
+| 10 | 18.2% | 99.538% | 99.624% | 0 |
+| 20 | 9.5% | 99.550% | 99.616% | 0 |
+| 50 | 3.9% | 99.540% | 99.596% | 0 |
+| 100 | 2.0% | 99.476% | 99.558% | 2 |
+| 200 | 1.0% | **99.308%** | **99.478%** | **15** |
+
+**A window and a rate are different axes.** Minimizer density is ~`2/(w+1)`, so `w=50`
+is still ~4% — four times denser than shmap `r=0.01`. Matching `r=0.01` needs `w≈200`.
+The first sweep (5–50) was flat and therefore **inconclusive, not contradictory**: it
+never entered the sparse regime. Points 100 and 200 settled it.
+
+**The effect replicates below ~4% density.** Above it both mappers plateau (0.012 and
+0.028 pp spread) while wall time falls 4x and 15x. Below it minimap2 loses 0.232 pp and
+Winnowmap2 0.118 pp from `w=50` to `w=200`. Densifying past the plateau buys nothing
+and costs an order of magnitude.
+
+Two unexpected findings: **weighted sampling is more robust to sparsity**, as designed
+(Winnowmap2 loses half what minimap2 loses); and **confident errors appear only when
+sparse** — Winnowmap2's wrong-at-mapq-60 is 0 down to `w=50`, then 2 and 15. Sparsity
+does not merely lose placements, it produces confident wrong ones. minimap2 makes none
+at any window.
+
+Full provenance: [`../benchmarks/results/density-sweep-2026-12-27/`](../benchmarks/results/density-sweep-2026-12-27/PROVENANCE.md).
+
+
 ---
 
 ## 5. What is publishable, and what is not

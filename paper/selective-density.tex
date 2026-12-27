@@ -456,6 +456,55 @@ the memory advantage: $2.37 \to 17.00$\,GB, against the C++'s $18.85$\,GB. At
 $r=0.10$ this is no longer the low-memory option. That trade is defensible for a
 one-off high-accuracy pass and not as a default.
 
+\subsection{Replication on published mappers}
+\label{sec:replication}
+
+If the effect is density rather than our algorithm, it should appear when density is
+varied on somebody else's mapper. We swept the minimizer window on minimap2 and
+Winnowmap2 over B02, at fixed preset and thread count, scoring one primary record per
+read under the same overlap rule.
+
+One subtlety decides the experiment. A minimizer window and a FracMinHash rate are
+different axes: minimizer density is approximately $2/(w+1)$, so $w=50$ is still
+${\sim}4\%$ --- four times denser than our $r=0.01$. Matching $r=0.01$ needs
+$w\approx200$. A first sweep over $w\in\{5,10,20,50\}$ was flat and therefore
+\emph{inconclusive}: it never entered the sparse regime where the deficit lives.
+
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$w$ & density & minimap2 & Winnowmap2 & wm wrong at $60$ \\
+\midrule
+$5$   & $33.3\%$ & $99.538\%$ & $99.618\%$ & $0$ \\
+$10$  & $18.2\%$ & $99.538\%$ & $99.624\%$ & $0$ \\
+$20$  & $9.5\%$  & $99.550\%$ & $99.616\%$ & $0$ \\
+$50$  & $3.9\%$  & $99.540\%$ & $99.596\%$ & $0$ \\
+$100$ & $2.0\%$  & $99.476\%$ & $99.558\%$ & $2$ \\
+$200$ & $1.0\%$  & $\mathbf{99.308\%}$ & $\mathbf{99.478\%}$ & $\mathbf{15}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+% src: benchmarks/results/density-sweep-2026-12-27, 50k B02 subset
+
+\textbf{The effect replicates, below ${\sim}4\%$ density.} Above it both mappers sit on a
+plateau --- accuracy moves $0.012$ and $0.028$\,pp from $w=5$ to $w=50$ while wall time
+falls $4\times$ and $15\times$. Below it accuracy falls: minimap2 loses $0.232$\,pp
+from $w=50$ to $w=200$, Winnowmap2 $0.118$\,pp. Densifying past the plateau buys
+nothing and costs an order of magnitude; sparsifying below it does cost accuracy.
+That is the shape \S\ref{sec:density} reports for our mapper, whose $r=0.01$ sits at
+the sparse end.
+
+Two things follow that we did not expect. Weighted sampling is \emph{more} robust to
+sparsity, as designed --- Winnowmap2 loses half what minimap2 loses over the same
+range. And confident errors appear only when sparse: Winnowmap2's wrong-at-mapq-$60$
+count is zero at every window down to $50$, then $2$ and $15$. Sparsity does not merely
+lose placements, it produces confident wrong ones --- the decoupling of
+\S\ref{sec:trap}, on a published mapper. minimap2 makes none at any window.
+
+The subset is $50\,000$ reads ($\pm0.05$\,pp), so the plateau spreads are noise and
+should be read as flat, not as a ranking; and $w=200$ corresponds to $r=0.01$ in
+expected density, not selection rule.
+
 \subsection{Selective density: most of the gain in a small fraction of the genome}
 \label{sec:selective}
 
@@ -703,13 +752,15 @@ and the standard GIAB approach, but not alignment-free truth.
 \section{Discussion}
 
 The contributions are the three scoring-side negatives with their mechanism, the
-genome-scale failure of the obvious sampling-side repair, selective density and its
-acceptance rule, the confidence/accuracy decoupling, the sensitivity envelope, and
-the cross-individual check. The last is a result about \emph{evaluation}: a
+genome-scale failure of the obvious sampling-side repair, the replication of the
+density effect on two published mappers (\S\ref{sec:replication}), selective density
+and its acceptance rule, the confidence/accuracy decoupling, the sensitivity envelope,
+and the cross-individual check. The last is a result about \emph{evaluation}: a
 competitor's apparent advantage is partly an artefact of simulating against the
 reference being mapped. Density helping in repeats, and errors concentrating in
 satellite sequence, are both established \cite{li2021,jain2020,ndiaye2024,ekim2023}
-and claimed by neither.
+and claimed by neither; what \S\ref{sec:replication} adds is the threshold's location
+and the appearance of confident errors below it.
 
 Selective density and weighted sampling are complementary --- one changes which
 $k$-mers are sampled, the other how many where it matters. Whether the gains compose
