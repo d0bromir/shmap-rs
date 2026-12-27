@@ -290,6 +290,37 @@ at any window.
 Full provenance: [`../benchmarks/results/density-sweep-2026-12-27/`](../benchmarks/results/density-sweep-2026-12-27/PROVENANCE.md).
 
 
+### Selective density on lifted truth (2026-12-27)
+
+The B02 selective-density figures were the last accuracy claim resting only on
+same-reference simulation. Re-run on the lifted reads, same driver, no annotation:
+655 intervals, **108.2 Mbp**, **3,207 of 107,506 reads (2.98%)** re-mapped.
+
+| | accuracy | wrong at mapq 60 | wall | peak RSS |
+|---|---:|---:|---:|---:|
+| pass 1 `r=0.01` | 99.149% | **70** | 402 s | 2.62 GB |
+| **selective** | **99.258%** | **209** | +5.4 s | +1.43 GB |
+| global dense `r=0.10` | 99.281% | **69** | 509.8 s | 17.63 GB |
+
+**Captures 82.4% of the global-density gain** (117 of 142 reads) for **+1.3% wall** and
+no memory blowup; global densification buys the remaining 25 reads for 1.27x wall and
+6.7x memory. The B02 finding (78–90%) holds on cross-individual truth.
+
+**The catch, with a mechanism.** Confident errors triple, 70 → 209, while global
+densification does not (69). Pass 2 maps against a 108 Mbp mini-reference, so a read
+whose paralogues lie outside the selected regions faces no competition there and is
+reported at mapq 60; a full-reference dense pass sees them and stays uncertain. The
+merge substitutes that inflated confidence genome-wide. **Pass-2 mapq is not on the
+same scale as a full-reference mapq.** The fix — recompute or cap it — is untested; the
+accuracy gain stands independently.
+
+Smaller headroom than B02 (108 Mbp / 2.98% vs 181–241 Mbp / 4.8–6.6%) because the lifted
+set already excludes the reads with no counterpart, i.e. the hardest cases. A property
+of the read set, not a weakening of the method.
+
+Provenance: [`../benchmarks/results/selective-density-lifted-2026-12-27/`](../benchmarks/results/selective-density-lifted-2026-12-27/PROVENANCE.md).
+
+
 ---
 
 ## 5. What is publishable, and what is not

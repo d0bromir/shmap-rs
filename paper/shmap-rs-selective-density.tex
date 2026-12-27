@@ -553,6 +553,47 @@ global density rescues, the confidence gate selects all $582$, but only $528$
 have their true position inside the derived regions. A read whose truth lies
 outside cannot be recovered by a pass that never indexes it.
 
+\subsection{Selective density on truth from another individual}
+\label{sec:selective-lifted}
+
+The figures above are B02-only. Re-running the same driver on the lifted reads of
+\S\ref{sec:xind} tests whether the gain survives truth from a different individual.
+Region derivation again uses no annotation and no truth: 655 intervals,
+$108.2$\,Mbp, and $3\,207$ of $107\,506$ reads ($2.98\%$) re-mapped.
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+ & correct & wrong at $60$ & wall & peak RSS \\
+\midrule
+pass 1, $r=0.01$      & $99.149\%$ & $\mathbf{70}$ & $402$\,s & $2.62$\,GB \\
+selective             & $99.258\%$ & $209$ & $+5.4$\,s & $+1.43$\,GB \\
+global dense, $r=0.10$ & $99.281\%$ & $\mathbf{69}$ & $509.8$\,s & $17.63$\,GB \\
+\bottomrule
+\end{tabular}
+\end{center}
+% src: benchmarks/results/selective-density-lifted-2026-12-27
+
+\textbf{Selective density captures $82.4\%$ of the global-density gain} --- $117$ of $142$
+reads --- for $+1.3\%$ wall and no memory blowup. Global densification buys the
+remaining $25$ reads for $1.27\times$ wall and $6.7\times$ memory. The B02 finding
+holds on cross-individual truth.
+
+The headroom is smaller than on B02 ($108$\,Mbp and $2.98\%$ against $181$--$241$\,Mbp
+and $4.8$--$6.6\%$) because the lifted set already excludes the reads with no
+counterpart --- the hardest cases. That is a property of the read set, not a weakening
+of the method.
+
+\textbf{But confident errors triple: $70 \to 209$, where global densification does not
+($69$).} The cause is structural. Pass 2 maps against a $108$\,Mbp mini-reference, so a
+read whose paralogues lie outside the selected regions faces no competition there and
+is reported at $\mathrm{mapq}=60$; a full-reference dense pass sees those paralogues and
+stays uncertain. The merge substitutes that inflated confidence into genome-wide
+output. The accuracy gain is real, but \emph{pass-2 mapq is not on the same scale as a
+full-reference mapq} and must not be consumed as if it were. The fix --- recompute
+confidence against the full reference, or cap it --- is untested; the accuracy gain
+stands independently of it.
+
 \subsection{The acceptance rule is the whole design}
 \label{sec:acceptance}
 
@@ -771,9 +812,12 @@ is untested, and we claim no composition.
 \begin{itemize}
 \item \textbf{Truth.} B02 is simulated from the reference it is mapped against, so
   it carries no structural variation or cross-individual divergence.
-  \S\ref{sec:xind} removes that circularity for the mapper as a whole, but the
-  selective-density figures are still B02-only. Real-read accuracy is unmeasured
-  anywhere: concordance is agreement with another mapper's estimate.
+  \S\ref{sec:xind} removes that circularity for the mapper as a whole, and
+  \S\ref{sec:selective-lifted} repeats the selective-density measurement on lifted
+  truth. The B02 tables above remain the fuller sweep (three metrics, region-set
+  variants); the lifted run is Containment only, one configuration, no intervals.
+  Real-read accuracy is unmeasured anywhere: concordance is agreement with another
+  mapper's estimate.
 \item \textbf{Power.} The subject is measured once per configuration, the reference
   median-of-three; no confidence intervals. Per-row variance reaches $\pm10\%$ ---
   two runs of behaviourally identical code differed by $+11.6\%$ on one thread count

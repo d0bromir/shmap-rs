@@ -1,0 +1,12 @@
+mapper	group	labelled	mapped	unmapped	correct	correct_pct	correct_of_mapped_pct	q60	correct_q60	wrong_q60
+xind_shmap_Containment	all	107506	107506	0	106591	99.149	99.149	104299	104229	70
+xind_shmap_Containment	mat	53665	53665	0	53178	99.093	99.093	51960	51924	36
+xind_shmap_Containment	pat	53841	53841	0	53413	99.205	99.205	52339	52305	34
+mapper	group	labelled	mapped	unmapped	correct	correct_pct	correct_of_mapped_pct	q60	correct_q60	wrong_q60
+selective	all	107506	107506	0	106708	99.258	99.258	104930	104721	209
+selective	mat	53665	53665	0	53232	99.193	99.193	52320	52201	119
+selective	pat	53841	53841	0	53476	99.322	99.322	52610	52520	90
+mapper	group	labelled	mapped	unmapped	correct	correct_pct	correct_of_mapped_pct	q60	correct_q60	wrong_q60
+global_dense	all	107506	107506	0	106733	99.281	99.281	104372	104303	69
+global_dense	mat	53665	53665	0	53244	99.216	99.216	52012	51972	40
+global_dense	pat	53841	53841	0	53489	99.346	99.346	52360	52331	29
