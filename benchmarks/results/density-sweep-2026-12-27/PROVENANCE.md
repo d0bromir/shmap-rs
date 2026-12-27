@@ -66,6 +66,10 @@ See [`sweep_scores.tsv`](sweep_scores.tsv) and [`timings.tsv`](timings.tsv).
 
 minimap2 makes **zero** wrong-at-mapq-60 placements at every window.
 
+One read is unplaced at `minimap2 -w 200`, so that point's denominator is 49,999
+rather than 50,000; every other point scores all 50,000. The accuracy column is
+computed over each point's own denominator.
+
 ## What it shows
 
 **The density result replicates, but only below ~4% density.** Above that both
