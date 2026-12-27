@@ -71,8 +71,8 @@ OUT = REPO / "paper" / "generated"
 # Every document written in these macros. The lint and the undefined-macro
 # check run over all of them, so a second paper cannot quietly acquire a
 # hand-typed number that the first one is forbidden.
-DRAFTS = [REPO / "paper" / "manuscript.tex",
-          REPO / "paper" / "optimizations.tex"]
+DRAFTS = [REPO / "paper" / "shmap-rs-manuscript.tex",
+          REPO / "paper" / "shmap-rs-optimizations.tex"]
 DRAFT = DRAFTS[0]
 
 # Every macro is \shm<Name>. One prefix, so `--lint` can find the draft's uses
@@ -1015,7 +1015,7 @@ def render_provenance(c: MCtx, vals: list[tuple[Macro, str]]) -> str:
         "the `Macro` declaration that also produced the value, so this cannot describe a source",
         "the code does not read.",
         "",
-        "[`paper/manuscript.tex`](../manuscript.tex) contains **no numerals in its prose**. Each one",
+        "[`paper/shmap-rs-manuscript.tex`](../shmap-rs-manuscript.tex) contains **no numerals in its prose**. Each one",
         "is a `\\shm…` macro defined in `macros.tex` from the result sets below, so a",
         "re-measurement rewrites the sentences rather than leaving them quietly wrong.",
         "`manuscript.py --lint` enforces that by reporting any bare numeral in running text.",

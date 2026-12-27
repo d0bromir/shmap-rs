@@ -25,8 +25,8 @@ note and a three-page optimization note.
 
 | | |
 |---|---|
-| [`manuscript.tex`](manuscript.tex) | the applications note — what the port is, and what it measures |
-| [`optimizations.tex`](optimizations.tex) | the companion — every optimization, by the layer it acts on |
+| [`shmap-rs-manuscript.tex`](shmap-rs-manuscript.tex) | the applications note — what the port is, and what it measures |
+| [`shmap-rs-optimizations.tex`](shmap-rs-optimizations.tex) | the companion — every optimization, by the layer it acts on |
 
 `build_paper.py --list` prints them with their page budgets; `--doc <name>` builds one.
 
@@ -35,7 +35,7 @@ python3 benchmarks/scripts/manuscript.py          rebuild generated/macros.{tex,
 python3 benchmarks/scripts/manuscript.py --check  fail if a macro would change
 python3 benchmarks/scripts/manuscript.py --lint   fail if the draft typed a number itself
 python3 benchmarks/scripts/manuscript.py --list   every macro's value, source and meaning
-python3 benchmarks/scripts/build_paper.py         typeset it to manuscript.pdf
+python3 benchmarks/scripts/build_paper.py         typeset it to shmap-rs-manuscript.pdf
 python3 benchmarks/scripts/build_paper.py --check fail if the committed PDF is not current
 ```
 
@@ -79,7 +79,7 @@ note that claims to list them all. See [`generated/OPTIMIZATIONS.md`](generated/
 non-zero over budget; it still writes the PDF, because seeing the overflow is how it gets
 fixed. If a re-measurement pushes it over, cut prose — the floats are the evidence.
 
-`manuscript.pdf` is committed and the build is byte-reproducible (see the note on
+`shmap-rs-manuscript.pdf` is committed and the build is byte-reproducible (see the note on
 `SOURCE_DATE_EPOCH` below), so `--check` is a real equality test.
 
 Read [`generated/MACROS.md`](generated/MACROS.md) before quoting any of it: it is generated

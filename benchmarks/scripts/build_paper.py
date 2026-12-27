@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Typeset paper/manuscript.tex into paper/manuscript.pdf.
+"""Typeset paper/shmap-rs-manuscript.tex into paper/shmap-rs-manuscript.pdf.
 
-  build_paper.py            build paper/manuscript.pdf
+  build_paper.py            build paper/shmap-rs-manuscript.pdf
   build_paper.py --check    exit 1 if the committed PDF is not what the
                             current sources and result sets produce
   build_paper.py --pages N  page budget to enforce (default: 2)
@@ -60,14 +60,14 @@ GENERATED = REPO / "paper" / "generated"
 # bounces.
 DOCUMENTS: dict[str, dict] = {
     "manuscript": {
-        "tex": REPO / "paper" / "manuscript.tex",
-        "pdf": REPO / "paper" / "manuscript.pdf",
+        "tex": REPO / "paper" / "shmap-rs-manuscript.tex",
+        "pdf": REPO / "paper" / "shmap-rs-manuscript.pdf",
         "pages": 2,
         "what": "the applications note: what the port is and what it measures",
     },
     "optimizations": {
-        "tex": REPO / "paper" / "optimizations.tex",
-        "pdf": REPO / "paper" / "optimizations.pdf",
+        "tex": REPO / "paper" / "shmap-rs-optimizations.tex",
+        "pdf": REPO / "paper" / "shmap-rs-optimizations.pdf",
         # Grown twice as the note learned to measure itself -- the ablation
         # ladder, then the decomposition against the C++ -- and brought back
         # down once the figures could carry what the prose had been narrating.

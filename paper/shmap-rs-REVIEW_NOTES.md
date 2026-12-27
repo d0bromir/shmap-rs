@@ -7,9 +7,9 @@
 | файл | какво е | страници |
 |---|---|---|
 | [`joss/paper.md`](joss/paper.md) | JOSS software статия — портът и апаратът за възпроизводимост | ~550 думи |
-| [`manuscript.pdf`](manuscript.pdf) | applications note, 2 стр. — готов формат | 2 |
-| [`optimizations.pdf`](optimizations.pdf) | companion note, 3 стр. | 3 |
-| [`selective-density.pdf`](selective-density.pdf) | **methods чернова — основното за преглед** | 10 |
+| [`shmap-rs-manuscript.pdf`](shmap-rs-manuscript.pdf) | applications note, 2 стр. — готов формат | 2 |
+| [`shmap-rs-optimizations.pdf`](shmap-rs-optimizations.pdf) | companion note, 3 стр. | 3 |
+| [`shmap-rs-selective-density.pdf`](shmap-rs-selective-density.pdf) | **methods чернова — основното за преглед** | 10 |
 
 JOSS и двете notes са завършени и вътрешно съгласувани. **Methods черновата е тази,
 която носи научния принос и има отворени въпроси.**

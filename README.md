@@ -23,7 +23,7 @@ with threads**, with identical mapping counts. Memory is ~7.1x lower single-thre
 | whether further optimization is possible | [docs/OPTIMIZATION_ANALYSIS.md](docs/OPTIMIZATION_ANALYSIS.md) |
 | why it is faster than the C++ | [PORT_CHANGES.md](PORT_CHANGES.md) |
 | the algorithm | [docs/algorithm/](docs/algorithm/) |
-| the papers | [paper/](paper/README.md), [review notes](paper/REVIEW_NOTES.md) |
+| the papers | [paper/](paper/README.md), [review notes](paper/shmap-rs-REVIEW_NOTES.md) |
 | to contribute | [CONTRIBUTING.md](CONTRIBUTING.md), [docs/VERSIONING.md](docs/VERSIONING.md) |
 | to reproduce a benchmark | [benchmarks/](benchmarks/README.md) |
 | everything else | [docs/README.md](docs/README.md) |
