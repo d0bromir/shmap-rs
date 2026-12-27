@@ -1,5 +1,9 @@
 # Questions and change requests from Pesho
 
+> **This is an append-only log, not an essay.** One entry per request, kept so a verdict stays
+> attributable to a single change. Read the entry you care about; do not read it front to back.
+> For conclusions rather than history, see [`FINDINGS.md`](FINDINGS.md).
+
 The running log of what was asked, what was done about it, and what the benchmark said. One
 question at a time; one branch and one PR each, so a verdict is attributable to a single change.
 

@@ -1,5 +1,9 @@
 # Long-read redesign: retired prototype and accuracy-first roadmap
 
+> **Status log, not a plan to read linearly.** Entries record what was proposed, measured and
+> decided, including retirements. For what is currently true see [`../README.md`](../README.md);
+> for what was concluded see [`FINDINGS.md`](FINDINGS.md).
+
 **At a glance.** The adaptive long-read prototype was retired on 2026-09-14 after failing
 truth-based accuracy qualification; the original mapper is the only production algorithm. What is
 next is **accuracy first, with Winnowmap2 as the target**, then speed under an accuracy gate.

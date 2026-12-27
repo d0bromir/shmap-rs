@@ -1,5 +1,9 @@
 # Single-thread speed and memory: what changed vs the C++ `shmap` and the map-shmap paper
 
+> **Reference, not narrative.** The summary table below is the answer to "why is it faster";
+> the sections after it are per-change evidence, consulted individually. For the measured numbers
+> themselves see [`RESULTS.md`](RESULTS.md).
+
 **Scope.** The changes that make shmap-rs faster or lighter than the C++ reference
 implementation and the paper's abstract algorithm (Ivanov & Medvedev, *map-shmap: Practical
 long-read mapping with seed heuristic on sketches*) would predict — including, in this revision,

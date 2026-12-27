@@ -1,12 +1,26 @@
 # FINDINGS — exploratory studies and their conclusions
 
-Measurements live in [`../RESULTS.md`](../RESULTS.md). This file records the
-*studies*: what was tried, what it showed, and what was concluded — including
-work whose code was reverted, so a negative is not lost with its implementation.
+What was tried, what it showed, what was concluded — including work whose code was
+reverted, so a negative is not lost with its implementation. Measurements live in
+[`../RESULTS.md`](../RESULTS.md); every number here was measured on the hosts named.
 
-Every number here was measured on the hosts named. Where a probe no longer
-exists in the tree, that is stated, and the numbers are kept so the result is not
-silently retried.
+**Read this table, then only the section you need.** Each row is a study; the
+sections below carry its evidence.
+
+| § | study | verdict |
+|---|---|---|
+| 1 | Discriminative sketching — force copy-discriminating k-mers into a sparse sketch | **Rejected.** Works on an isolated array (72.05% → 96.70%), captures ~50% of a real genome (1.54 B k-mers, 107 GB) |
+| 2 | Why rarity weighting loses | **Explained.** Sequencing error manufactures false PSVs; rare k-mers in an array are enriched for noise |
+| 3 | Centre-complement hash collision | **Real but narrow.** Exactly `1/(3k)` at odd k, 0 at even k; belongs to XOR, not ntHash. Upstream report, not a paper |
+| 4 | Cross-individual truth + density replication | **The strongest results.** Winnowmap2's advantage narrows ~4x; the density effect replicates on published mappers below ~4% density |
+| 5 | What is publishable | Software paper now; selective density needs re-measurement; two claims are anticipated by prior art |
+| 6 | Provenance lessons | Seven traps that cost real time |
+| 7 | Attribution | Ivanov cannot be an author; credit Medvedev with him |
+
+**One sentence, if you read nothing else:** repeat accuracy is bounded by retained
+information, not by scoring; the bound can only be escaped by varying sampling
+density in space; and the competitor's apparent advantage was partly an artefact of
+simulating reads from the reference they are mapped against.
 
 ---
 
