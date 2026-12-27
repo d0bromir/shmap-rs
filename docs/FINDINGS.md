@@ -330,7 +330,7 @@ Assessed against the literature, not against enthusiasm.
 | contribution | verdict |
 |---|---|
 | The port + reproducibility apparatus | **Publishable now.** Software paper (JOSS). Engineering, not science. |
-| Selective sketch density (§8) | **Novel method**, no single publication found implementing confidence-derived regions + a dense secondary index restricted to them + selective re-mapping. Cross-individual truth now exists (§4) but the method itself has not been re-measured on it, nor on the current binary; a minimap2 baseline is still missing. |
+| Selective sketch density (§8, §4) | **Novel scheme, but not a demonstrated improvement — do not recommend.** Measured on lifted truth: +0.109 pp overall yet mapq-60 precision *falls* 99.933% → 99.801%, because pass-2 mapq is computed against a truncated reference. Global densification is better on every quality axis and worse only on cost. Its value is diagnostic: 82% of the achievable gain sits in 3.5% of the genome, and the confidence artifact threatens any two-pass scheme. |
 | Cross-individual truth (§4) | **Measured, and the strongest new result.** Not a method but a validation that changes the competitive claim: Winnowmap2's B02 advantage narrows 4x, and shmap makes 6.5x fewer confident errors. Belongs in the paper. |
 | Discriminative sketching (§1 above) | **Rejected at genome scale.** Works on isolated arrays; that is not a mapper contribution. |
 | Centre-complement collision (§3) | Real and exact, but shmap-specific and small. Upstream report, not a paper. |

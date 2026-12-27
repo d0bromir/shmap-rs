@@ -91,13 +91,16 @@ $15\times$ its speed. % src: RESULTS.md 8, density sweep
 Global densification is expensive: on real HiFi reads it costs $7\times$ peak
 memory and $6.6\times$ wall time to repair errors concentrated in $6.3\%$ of the
 genome.
-We therefore propose \emph{selective sketch density}, a two-pass scheme that
+We therefore test \emph{selective sketch density}, a two-pass scheme that
 derives target regions from the mapper's own first-pass mapping confidence ---
 no repeat annotation and no ground truth --- builds a dense secondary index
 over only those regions, and re-maps only the reads the first pass left
-ambiguous. On simulated reads with known truth this recovers $78$--$90\%$ of
-the global-density accuracy gain at $3.0$--$3.5\times$ wall time and no measured
-increase in peak memory. We also report a recurring evaluation trap: in three
+ambiguous. It recovers $78$--$90\%$ of the global-density accuracy gain at a
+fraction of the cost, but we do \emph{not} recommend it: the second pass scores
+against a truncated reference, so its confidence is inflated and precision among
+confident placements falls. The scheme's value is diagnostic --- it localizes the
+ceiling and exposes a confidence artifact that threatens any two-pass mapper.
+We also report a recurring evaluation trap: in three
 independent interventions, reported confidence rose while accuracy fell.
 Finally, we show that mapping near the sensitivity threshold is governed by the
 \emph{distribution} of per-read error rates rather than their mean, with a
@@ -837,9 +840,20 @@ is untested, and we claim no composition.
   open (P1). The full sweep is reported so the conclusion does not depend on it.
 \end{itemize}
 
-Selective density is a cheap, annotation-free way to buy most of a dense pass's
-accuracy. Adopting it needs the selective-density figures re-measured on lifted
-truth and on the current build.
+\paragraph{Verdict on selective density.} As a practical improvement it is
+\emph{not} demonstrated, and we do not recommend it. It buys $0.109$\,pp of overall
+accuracy but \emph{lowers} precision among confident placements, from $99.933\%$ to
+$99.801\%$, because the merge imports pass-2 mapq computed without the competing
+loci. Global densification is better on every quality axis --- $+142$ reads, one
+\emph{fewer} confident error, precision unchanged --- and worse only on cost. Until
+pass-2 confidence is recomputed against the full reference, the cheap variant trades
+precision for a recall gain smaller than the precision it gives up.
+
+What the experiment does establish is diagnostic, and transfers beyond this
+implementation: $82\%$ of the achievable gain sits in $3.5\%$ of the genome, so the
+ceiling is localized rather than diffuse; and a second pass against a truncated
+reference inflates confidence for a structural reason, which is a hazard for any
+two-pass mapping scheme, not only this one.
 
 \section{Availability}
 
